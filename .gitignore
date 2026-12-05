@@ -1,0 +1,7 @@
+# Mai pubblicare dati sanitari: restano solo nel tuo Google Drive e sul PC
+*.json
+!manifest.webmanifest
+Migrazione/
+Pacchetto/
+*.pdf
+*.jpg

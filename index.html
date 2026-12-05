@@ -1,0 +1,2259 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cartella Salute</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-192.png">
+<meta name="theme-color" content="#0d6e63">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: colonna unica da telefono (max 640px), testata fissa in alto, barra schede fissa in basso, scheda esame a tutto schermo; stessa famiglia del Pressione Tracker */
+:root{
+  --bg:#eef3f2; --surface:#ffffff; --ink:#13211f; --muted:#566764; --line:#d3dedb;
+  --accent:#0d6e63; --accent-ink:#ffffff; --accent-soft:#dcefeb;
+  --ok:#2c8a4e; --warn:#a86b00; --crit:#c2362f;
+  --ok-soft:#e0f2e6; --warn-soft:#fbefd6; --crit-soft:#f8dfdc;
+  --c-analisi:#b42a43; --c-ortopedia:#2a62a8; --c-neurologia:#7b3fb7; --c-radiologia:#4a5a6e; --c-dolore:#a35f00;
+  --c-cardiologia:#cc3456; --c-pneumologia:#0d7f8a; --c-otorino:#3d7d1f; --c-urologia:#6a6a12; --c-altro:#6b7280;
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1312; --surface:#13201f; --ink:#e3eeeb; --muted:#93a7a2; --line:#253634;
+  --accent:#4cc0ae; --accent-ink:#04201b; --accent-soft:#173532;
+  --ok:#4cc27a; --warn:#e3b04a; --crit:#f06a5f;
+  --ok-soft:#163021; --warn-soft:#33270e; --crit-soft:#3b1a18;
+  --c-analisi:#f07a8d; --c-ortopedia:#78a9ec; --c-neurologia:#b78cf0; --c-radiologia:#9fb0c4; --c-dolore:#e9a64a;
+  --c-cardiologia:#f27c98; --c-pneumologia:#58c7d1; --c-otorino:#8ccc63; --c-urologia:#c9c45a; --c-altro:#a5acb8;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1312; --surface:#13201f; --ink:#e3eeeb; --muted:#93a7a2; --line:#253634;
+  --accent:#4cc0ae; --accent-ink:#04201b; --accent-soft:#173532;
+  --ok:#4cc27a; --warn:#e3b04a; --crit:#f06a5f;
+  --ok-soft:#163021; --warn-soft:#33270e; --crit-soft:#3b1a18;
+  --c-analisi:#f07a8d; --c-ortopedia:#78a9ec; --c-neurologia:#b78cf0; --c-radiologia:#9fb0c4; --c-dolore:#e9a64a;
+  --c-cardiologia:#f27c98; --c-pneumologia:#58c7d1; --c-otorino:#8ccc63; --c-urologia:#c9c45a; --c-altro:#a5acb8;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h2,h3{font-family:var(--f-display);font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:1.35rem;line-height:1.15}
+h3{font-size:1.08rem}
+p{margin:0}
+.mu{color:var(--muted);font-size:.875rem}
+.num{font-variant-numeric:tabular-nums}
+
+.t-analisi{--c:var(--c-analisi)}.t-ortopedia{--c:var(--c-ortopedia)}.t-neurologia{--c:var(--c-neurologia)}.t-radiologia{--c:var(--c-radiologia)}.t-dolore{--c:var(--c-dolore)}
+.t-cardiologia{--c:var(--c-cardiologia)}.t-pneumologia{--c:var(--c-pneumologia)}.t-otorino{--c:var(--c-otorino)}.t-urologia{--c:var(--c-urologia)}.t-altro{--c:var(--c-altro)}
+
+/* testata */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+#logo{width:40px;height:40px;flex:none}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:1.3rem;line-height:1.05;margin:0}
+.brand small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.03em}
+.sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:.75rem;padding:5px 10px;border-radius:999px;background:var(--accent-soft);white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync.ok i{background:var(--ok)}.sync.warn i{background:var(--warn)}.sync.err i{background:var(--crit)}
+.sync.wait i{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+main{padding-block:14px calc(90px + env(safe-area-inset-bottom,0px))}
+.view{display:grid;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0}
+.banner{border-radius:12px;padding:10px 12px;font-size:.9rem;background:var(--crit-soft);border:1px solid var(--crit)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .btn{flex:1 1 auto}
+.between{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+
+/* barra schede */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs button{height:62px;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--f-display);font-weight:600;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;padding:0}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-selected="true"]{color:var(--accent)}
+nav.tabs button.plus svg{width:34px;height:34px;padding:5px;border-radius:50%;background:var(--accent);color:var(--accent-ink);stroke:var(--accent-ink)}
+
+/* pulsanti */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-weight:700;font-size:1.02rem;cursor:pointer;text-align:center}
+.btn.sec{background:transparent;color:var(--accent)}
+.btn.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
+.btn.danger{background:var(--crit);border-color:var(--crit);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:0 12px;font-size:.92rem}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* chip tipologia */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;color:color-mix(in srgb,var(--c,var(--muted)) 82%,var(--ink));background:color-mix(in srgb,var(--c,var(--muted)) 14%,var(--surface))}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
+.flag{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.flag.h,.flag.l{background:var(--crit-soft);color:var(--crit)}
+.flag.ia{background:var(--accent-soft);color:var(--accent)}
+.flag.todo{background:var(--warn-soft);color:var(--warn)}
+.flag.doc{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+
+/* sommario */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sum div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:2px;min-width:0}
+.sum b{font-family:var(--f-display);font-size:1.6rem;line-height:1;font-variant-numeric:tabular-nums}
+.sum span{font-size:.78rem;color:var(--muted)}
+.todo-list{display:grid;gap:0}
+.todo{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.todo:first-child{border-top:0}
+.todo input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--accent)}
+.todo .tx{min-width:0;display:grid;gap:2px}
+.todo .tx button{border:0;background:none;padding:0;text-align:left;color:var(--accent);font-size:.82rem;cursor:pointer}
+.todo.done .tx>span{text-decoration:line-through;color:var(--muted)}
+.scad{font-size:.78rem;font-weight:700;color:var(--warn)}
+.scad.late{color:var(--crit)}
+
+/* filtri */
+.search{width:100%;min-width:0;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.filters button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer;color:var(--ink)}
+.filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.seg-ctl{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg-ctl button{border:0;background:var(--surface);padding:9px 0;font-family:var(--f-display);font-weight:700;cursor:pointer;color:var(--muted)}
+.seg-ctl button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* cronologia */
+.mese{font-family:var(--f-display);font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:4px 2px 0}
+.voce{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;cursor:pointer;position:relative;overflow:hidden}
+.voce::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.voce:active{transform:scale(.99)}
+.gg{display:grid;justify-items:center;align-content:center;border-radius:10px;background:color-mix(in srgb,var(--c) 12%,var(--surface));padding:6px 0;color:color-mix(in srgb,var(--c) 80%,var(--ink))}
+.gg b{font-family:var(--f-display);font-size:1.45rem;line-height:1;font-variant-numeric:tabular-nums}
+.gg small{font-family:var(--f-display);font-weight:700;font-size:.72rem;letter-spacing:.06em}
+.voce .co{display:grid;gap:4px;min-width:0}
+.voce .ti{font-family:var(--f-display);font-weight:700;font-size:1.08rem;line-height:1.2}
+.voce .st{font-size:.84rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voce .fl{display:flex;gap:6px;flex-wrap:wrap}
+.empty{text-align:center;padding:26px 12px;color:var(--muted);display:grid;gap:10px;justify-items:center}
+
+/* tipologie */
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tcard{display:grid;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;cursor:pointer;min-width:0}
+.tcard .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--c)}
+.tcard .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tcard b{font-family:var(--f-display);font-size:1.02rem;line-height:1.15}
+.tcard span{font-size:.8rem;color:var(--muted)}
+.tcard .n{font-family:var(--f-display);font-weight:700;font-size:1.3rem;color:var(--ink)}
+.tcard.vuota{opacity:.55}
+select.inp,.inp{width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{fill:var(--muted);font-family:var(--f-display);font-size:12px}
+svg.chart text.v{fill:var(--ink);font-weight:700}
+
+/* aggiungi */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;padding:10px 6px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:center;font-family:var(--f-display);font-weight:700;font-size:1rem;line-height:1.1}
+.tile svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tile[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.next{font-size:.92rem;padding:8px 12px;border-radius:10px;background:var(--accent-soft)}
+.next b{font-family:var(--f-display);letter-spacing:.04em}
+.passi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.passi span{font-family:var(--f-display);font-weight:600;font-size:.85rem;text-align:center;padding:6px 4px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.passi span.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.passi span.done{background:var(--accent-soft);color:var(--ink)}
+.files{display:grid;gap:6px}
+.file{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.file svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+.file .sz{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.field{display:grid;gap:4px;min-width:0}
+.field label,.flab{font-size:.85rem;color:var(--muted)}
+.field input,.field textarea,.field select{width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px}
+textarea{resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0;display:grid;gap:10px;min-width:0}
+legend{font-family:var(--f-display);font-weight:700;padding:0 6px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 74px;gap:6px;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.vrow input,.vrow select{min-width:0;width:100%;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:7px 8px;font-size:.9rem}
+.vrow .nm{grid-column:1/-1}
+.vrow .rm{border:0;background:none;color:var(--crit);font-size:.85rem;cursor:pointer;justify-self:end;grid-column:1/-1;padding:0}
+.note-box{border-radius:10px;padding:8px 12px;font-size:.88rem}
+.note-box.warn{background:var(--warn-soft);border:1px solid var(--warn)}
+.note-box.err{background:var(--crit-soft);border:1px solid var(--crit)}
+.note-box.ok{background:var(--ok-soft);border:1px solid var(--ok)}
+
+/* avanzamento */
+.op{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--bg)}
+.op-head{display:flex;justify-content:space-between;gap:8px;font-family:var(--f-display);font-weight:700}
+.op-time{font-variant-numeric:tabular-nums;color:var(--muted)}
+.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.op.ok .pbar i{background:var(--ok)}
+.op.err .pbar i{background:var(--crit)}
+.op-state{font-size:.88rem;color:var(--muted)}
+.op-out{font-weight:700;font-size:.92rem}
+.op.ok .op-out{color:var(--ok)}
+.op.err .op-out{color:var(--crit)}
+
+/* scheda esame */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet-bar{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line)}
+.sheet-bar .wrap{display:flex;align-items:center;gap:8px;padding-block:8px}
+.back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--accent);font-family:var(--f-display);font-weight:700;font-size:1.02rem;cursor:pointer;padding:8px 4px;min-height:44px}
+.back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet-bar .tt{flex:1;min-width:0;font-family:var(--f-display);font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.sheet .body{display:grid;gap:14px;padding-block:14px}
+.dhead{display:grid;gap:8px;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--c) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
+dl.info{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:.92rem}
+dl.info dt{color:var(--muted)}
+dl.info dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.testo{white-space:pre-wrap;font-size:.95rem}
+ul.lst{margin:0;padding-left:20px;display:grid;gap:5px;font-size:.95rem}
+.spieg{border-radius:16px;padding:14px;display:grid;gap:10px;background:var(--surface);border:1px solid var(--line)}
+.spieg.ia{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.spieg h4{margin:0;font-family:var(--f-display);font-size:.95rem;letter-spacing:.04em;text-transform:uppercase}
+.spieg .pro h4{color:var(--ok)}
+.spieg .contro h4{color:var(--crit)}
+.spieg .cons h4{color:var(--accent)}
+.spieg .pro,.spieg .contro,.spieg .cons{display:grid;gap:6px;padding:10px 12px;border-radius:12px}
+.spieg .pro{background:var(--ok-soft)}
+.spieg .contro{background:var(--crit-soft)}
+.spieg .cons{background:var(--accent-soft)}
+details.more>summary{cursor:pointer;font-family:var(--f-display);font-weight:700;color:var(--accent);list-style:none;padding:4px 0}
+details.more>summary::-webkit-details-marker{display:none}
+.disc{font-size:.8rem;color:var(--muted)}
+.tscroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--f-display);font-weight:600;color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+td.v{white-space:nowrap;font-weight:700}
+td.r,td.p{white-space:nowrap;color:var(--muted)}
+tr.fuori td.v{color:var(--crit)}
+.up{color:var(--crit)}.down{color:var(--accent)}
+
+/* visualizzatore */
+#viewer .pages{display:block;padding-block:12px;overflow-x:auto}
+#viewer canvas,#viewer img.pg{display:block;margin-bottom:10px;width:calc(100% * var(--z,1));max-width:none;height:auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.zoom{display:flex;gap:6px}
+pre.testo-doc{white-space:pre-wrap;font-size:.88rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}
+.evo{display:grid;gap:0;border-left:3px solid var(--accent-soft);margin-left:6px}
+.evo-item{position:relative;display:grid;gap:3px;padding:8px 0 10px 16px;text-align:left;border:0;background:none;cursor:pointer;width:100%}
+.evo-item::before{content:"";position:absolute;left:-8px;top:13px;width:11px;height:11px;border-radius:50%;background:var(--c,var(--accent));border:2px solid var(--surface)}
+.evo-item b{font-family:var(--f-display);font-size:1rem}
+.evo-item .d{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.evo-item .r{font-size:.86rem;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.answer{white-space:normal;font-size:.92rem;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.answer p+p,.answer p+ul,.answer ul+p{margin-top:8px}
+.answer ul{margin:6px 0 0;padding-left:20px}
+
+/* chat */
+.chat{display:grid;gap:10px}
+.bub{padding:10px 12px;border-radius:14px;max-width:92%;font-size:.95rem;overflow-wrap:anywhere}
+.bub.me{justify-self:end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px;white-space:pre-wrap}
+.bub.ai{justify-self:start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bub.ai p+p,.bub.ai p+ul,.bub.ai ul+p{margin-top:8px}
+.bub.ai ul{margin:6px 0 0;padding-left:20px}
+.bub.err{border-color:var(--crit)}
+.quick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.quick button{flex:none;border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:999px;padding:7px 12px;font-size:.85rem;cursor:pointer}
+.focus{display:flex;align-items:center;gap:8px;font-size:.85rem;padding:6px 10px;border-radius:10px;background:var(--accent-soft)}
+.focus button{margin-left:auto;border:0;background:none;color:var(--accent);cursor:pointer;font-size:.85rem}
+
+@media (min-width:560px){.tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:380px){.sum b{font-size:1.35rem}.vrow{grid-template-columns:minmax(0,1fr) 80px 66px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* misuratore spazio nella testata: verde <60%, giallo 60-79%, rosso >=80% */
+header.top .wrap.meter-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding-block:0 8px;font-size:.75rem;color:var(--muted)}
+.meter-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--ok);min-width:3px;transition:width .4s}
+.meter-row.m-warn .meter-bar i{background:var(--warn)}
+.meter-row.m-crit .meter-bar i{background:var(--crit)}
+.meter-row.m-crit #meterTxt{color:var(--crit);font-weight:700}
+#meterTxt{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* collegamento app salute */
+.hchips{display:flex;flex-wrap:wrap;gap:6px}
+.hchip{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.hchip.ok{color:var(--ok);border-color:var(--ok)}
+.hchip.err{color:var(--crit);border-color:var(--crit)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.92rem}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.inv-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.inv-item{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.inv-item input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex:none}
+.inv-item.on{border-color:var(--accent)}
+.inv-item .t{font-weight:700;line-height:1.3}
+.inv-item .s{font-size:.84rem;color:var(--muted);margin-top:2px}
+.inv-item .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.inv-no{font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--crit-soft);color:var(--crit)}
+.inv-ver{font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+.inv-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.inv-avvisi{display:grid;gap:6px}
+.inv-avvisi p{margin:0;padding:8px 10px;border-radius:10px;background:var(--warn-soft);color:var(--ink);font-size:.9rem}
+.inv-avvisi p.ok{background:var(--ok-soft)}
+.inv-foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;display:grid;gap:8px;border-top:1px solid var(--line)}
+/* aggiorna dal PC */
+.pc-head{display:flex;align-items:center;gap:10px}
+.pc-logo{width:38px;height:38px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pc-logo .arr{transform-origin:12px 9.5px}
+.pc-logo.busy .arr{animation:pcspin 1.4s linear infinite}
+@keyframes pcspin{to{transform:rotate(360deg)}}
+#pcLista{display:grid;gap:10px}
+
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <svg id="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="1" y="1" width="38" height="38" rx="11" fill="var(--accent)"/>
+      <path d="M10 13.5a2.5 2.5 0 0 1 2.5-2.5h5l2.2 2.4h7.8a2.5 2.5 0 0 1 2.5 2.5V27a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 10 27z" fill="none" stroke="var(--accent-ink)" stroke-width="2"/>
+      <path class="lg-cross" d="M20 17.5v8M16 21.5h8" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div class="brand">
+      <h1>Cartella Salute</h1>
+      <small id="ver">v2.0.0 · visite, esami e referti originali</small>
+    </div>
+    <div class="sync wait" id="sync" role="status"><i></i><span>Collegamento…</span></div>
+  </div>
+  <div class="wrap meter-row" id="meter" title="Spazio usato dalla cartella">
+    <span>Drive</span>
+    <div class="meter-bar" role="meter" aria-label="Spazio usato" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meterBar"><i></i></div>
+    <span id="meterTxt">–</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="globalErr" class="banner" hidden></div>
+  <div id="csBanner" role="status" hidden></div>
+
+  <!-- DIARIO -->
+  <section class="view" id="v-diario">
+    <div class="sum" id="sommario">
+      <div><b id="sNum">–</b><span>esami e visite</span></div>
+      <div><b id="sUlt">–</b><span id="sUltTxt">ultimo inserito</span></div>
+      <div><b id="sTodo">–</b><span>passi da fare</span></div>
+    </div>
+
+    <button class="btn sec" type="button" id="btnPcRapido">Aggiorna dal PC: nuovi referti</button>
+
+    <div class="card" id="cardTodo">
+      <div class="between"><h3>Prossimi passi</h3><button type="button" class="btn ghost sm" id="btnTuttiTodo" hidden>Mostra tutti</button></div>
+      <div class="todo-list" id="todoList"><p class="mu">I controlli e gli esami da fare compariranno qui.</p></div>
+    </div>
+
+    <input class="search" id="cerca" type="search" placeholder="Cerca: colesterolo, tunnel carpale, Delta…" autocomplete="off" aria-label="Cerca negli esami">
+    <div class="filters" id="filtri" role="group" aria-label="Filtra per tipologia"></div>
+    <div class="seg-ctl" role="group" aria-label="Ordine">
+      <button type="button" data-o="desc" aria-pressed="true">Dal più recente</button>
+      <button type="button" data-o="asc" aria-pressed="false">Dal meno recente</button>
+    </div>
+    <div class="view" id="lista">
+      <div class="empty"><b>Sto aprendo l'archivio…</b><span>Qui compariranno visite ed esami, dal più recente.</span></div>
+    </div>
+  </section>
+
+  <!-- TIPOLOGIE -->
+  <section class="view" id="v-tipologie" hidden>
+    <h2>Tipologie</h2>
+    <p class="mu">Tocca una tipologia per vedere solo quegli esami nel diario.</p>
+    <div class="tgrid" id="tgrid"></div>
+    <div class="card" id="cardTrend">
+      <h3>Andamento dei valori</h3>
+      <p class="mu">Confronta lo stesso valore tra più analisi. La fascia verde è l'intervallo di riferimento del laboratorio.</p>
+      <select class="inp" id="selTrend" aria-label="Valore da confrontare"></select>
+      <div id="trend"></div>
+    </div>
+    <div class="card" id="cardEvo">
+      <h3>Evoluzione nel tempo</h3>
+      <p class="mu">Scegli una parte del corpo: vedi in ordine tutti gli esami e le visite che la riguardano, dal primo all'ultimo, e puoi chiedere all'IA cosa è migliorato e cosa è peggiorato.</p>
+      <select class="inp" id="selEvo" aria-label="Parte del corpo"></select>
+      <div class="evo" id="evoLista"></div>
+      <button class="btn sec" type="button" id="btnEvo" hidden>Analizza miglioramenti e peggioramenti</button>
+      <div class="op" id="opEvo" hidden></div>
+      <div class="answer" id="evoRisposta" hidden></div>
+    </div>
+  </section>
+
+  <!-- AGGIUNGI -->
+  <section class="view" id="v-aggiungi" hidden>
+    <h2 id="addTitolo">Aggiungi un esame</h2>
+    <div class="next" id="next"><b>PROSSIMO PASSO:</b> carica il PDF o la foto del referto: l'IA lo legge e compila la scheda.</div>
+    <div class="tiles" id="tiles">
+      <label class="tile pri" for="inFile">
+        <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/></svg>
+        Carica PDF o foto
+      </label>
+      <label class="tile" for="inCam">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>
+        Fotografa il referto
+      </label>
+      <button class="tile" id="btnMano" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+        Scrivi a mano
+      </button>
+    </div>
+    <input class="vh" type="file" id="inFile" accept="application/pdf,image/*" multiple>
+    <input class="vh" type="file" id="inCam" accept="image/*" capture="environment">
+
+    <div class="card" id="flusso" hidden>
+      <div class="passi" id="passi"><span>1 Documenti</span><span>2 Controlla</span><span>3 Salva</span></div>
+      <div class="files" id="bozzaFiles"></div>
+      <div class="row" id="rowLeggi" hidden>
+        <button class="btn" type="button" id="btnLeggi">Leggi con l'IA</button>
+        <label class="btn sec" for="inFile">Aggiungi altri file</label>
+      </div>
+      <div class="op" id="opLettura" hidden></div>
+
+      <form id="modulo" hidden novalidate>
+        <div class="note-box warn" id="avvisoLettura" hidden></div>
+        <div class="grid2">
+          <div class="field"><label for="fData">Data dell'esame</label><input type="date" id="fData" required></div>
+          <div class="field"><label for="fTipo">Tipologia</label><select id="fTipo"></select></div>
+        </div>
+        <div class="field"><label for="fDistretto">Parte del corpo (per i confronti nel tempo)</label><select id="fDistretto"></select></div>
+        <div class="field"><label for="fTitolo">Titolo</label><input id="fTitolo" maxlength="120" placeholder="es. Visita ortopedica mani"></div>
+        <div class="grid2">
+          <div class="field"><label for="fStruttura">Struttura</label><input id="fStruttura" maxlength="140"></div>
+          <div class="field"><label for="fMedico">Medico</label><input id="fMedico" maxlength="100"></div>
+        </div>
+        <div class="field"><label for="fMotivo">Motivo</label><input id="fMotivo" maxlength="300"></div>
+        <div class="field"><label for="fReferto">Cosa dice il referto</label><textarea id="fReferto" rows="5"></textarea></div>
+        <div class="field"><label for="fConsigli">Indicazioni dello specialista (una per riga)</label><textarea id="fConsigli" rows="3"></textarea></div>
+        <label class="row" style="gap:8px;font-size:.9rem"><input type="checkbox" id="fSpecSpiega" style="width:20px;height:20px;accent-color:var(--accent)"> Lo specialista ha già spiegato il quadro nel referto</label>
+
+        <fieldset>
+          <legend>Valori</legend>
+          <div id="valori" class="files"></div>
+          <button class="btn ghost sm" type="button" id="btnAddVal">Aggiungi un valore</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Spiegazione IA</legend>
+          <div class="field"><label for="fSintesi">In parole semplici</label><textarea id="fSintesi" rows="4"></textarea></div>
+          <div class="field"><label for="fPro">Pro (uno per riga)</label><textarea id="fPro" rows="3"></textarea></div>
+          <div class="field"><label for="fContro">Contro (uno per riga)</label><textarea id="fContro" rows="3"></textarea></div>
+          <div class="field"><label for="fCons">Consigli utili (uno per riga)</label><textarea id="fCons" rows="3"></textarea></div>
+        </fieldset>
+
+        <div class="field"><label for="fTodo">Prossimi passi (uno per riga; per una scadenza aggiungi « ; AAAA-MM-GG »)</label><textarea id="fTodo" rows="3" placeholder="Fare audiometria ; 2026-11-30"></textarea></div>
+
+        <div class="note-box err" id="erroriModulo" hidden></div>
+        <div class="row">
+          <button class="btn" type="submit" id="btnSalva">Salva nella cartella</button>
+          <button class="btn ghost" type="button" id="btnAnnulla">Annulla</button>
+        </div>
+      </form>
+      <div class="op" id="opSalva" hidden></div>
+    </div>
+  </section>
+
+  <!-- CHIEDI -->
+  <section class="view" id="v-chiedi" hidden>
+    <h2>Chiedi all'IA</h2>
+    <p class="mu">L'IA legge tutta la tua cartella e risponde in parole semplici: collega gli esami, prepara domande per il medico, spiega i valori. Non sostituisce il medico.</p>
+    <div class="focus" id="focus" hidden><span id="focusTxt"></span><button type="button" id="btnFocusX">Tutta la cartella</button></div>
+    <div class="hchips" id="hchipsC"></div>
+    <div class="op" id="opAltre" hidden></div>
+    <div class="quick" id="quick">
+      <button type="button">Collega pressione, peso e dieta con i miei esami</button>
+      <button type="button">Riassumi la mia situazione</button>
+      <button type="button">Cosa devo fare nei prossimi mesi?</button>
+      <button type="button">Confronta le analisi del sangue</button>
+      <button type="button">Prepara le domande per il medico di base</button>
+      <button type="button">Ci sono collegamenti tra vertigini, pressione e terapie?</button>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="op" id="opChat" hidden></div>
+    <div class="field">
+      <label for="txtDomanda">La tua domanda</label>
+      <textarea id="txtDomanda" rows="3" placeholder="es. il colesterolo è peggiorato? cosa posso fare?"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" id="btnChiedi">Chiedi</button>
+      <button class="btn ghost" type="button" id="btnStop" hidden>Interrompi</button>
+      <button class="btn ghost" type="button" id="btnNuova">Nuova conversazione</button>
+      <button class="btn ghost" type="button" id="btnLeggiAltreC">Aggiorna dati altre app</button>
+    </div>
+  </section>
+
+  <!-- ALTRO -->
+  <section class="view" id="v-altro" hidden>
+    <h2>Altro</h2>
+    <div class="card" id="cardSetup"></div>
+    <div class="card">
+      <h3>Il mio profilo sanitario</h3>
+      <p class="mu" style="margin:0">L'IA usa queste note per spiegare gli esami nel tuo contesto. Aggiornale quando cambia una terapia.</p>
+      <div class="grid2">
+        <div class="field"><label for="pNome">Nome e cognome</label><input id="pNome" maxlength="80" autocomplete="name"></div>
+        <div class="field"><label for="pNascita">Data di nascita</label><input id="pNascita" type="date"></div>
+      </div>
+      <div class="field"><label for="pPatologie">Patologie e interventi</label><textarea id="pPatologie" rows="4"></textarea></div>
+      <div class="field"><label for="pTerapie">Terapie in corso</label><textarea id="pTerapie" rows="3"></textarea></div>
+      <div class="field"><label for="pAllergie">Allergie</label><input id="pAllergie" maxlength="300"></div>
+      <div class="grid2">
+        <div class="field"><label for="pMedico">Medico di base</label><input id="pMedico" maxlength="80"></div>
+        <div class="field"><label for="pDati">Altezza, peso</label><input id="pDati" maxlength="80"></div>
+      </div>
+      <button class="btn" type="button" id="btnProfilo">Salva profilo</button>
+      <div class="op" id="opProfilo" hidden></div>
+    </div>
+
+    <div class="card" id="cardPC">
+      <div class="pc-head">
+        <svg id="pcLogo" class="pc-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><g class="arr"><path d="M9.2 9.5a2.9 2.9 0 0 1 5-1.7M14.8 9.5a2.9 2.9 0 0 1-5 1.7"/><path d="M14.4 6.2v1.8h-1.8M9.6 12.8v-1.8h1.8"/></g></svg>
+        <h3>Aggiorna dal PC</h3>
+      </div>
+      <p class="mu" style="margin:0">Importa i nuovi referti dalla cartella <b>ESAMI</b> del PC (di solito Documenti\HD\ESAMI). Scegli la cartella: l'app la confronta con la cartella salute, ti mostra solo le cartelle nuove e, se confermi, le legge con l'IA, archivia gli originali e crea le schede. Le cartelle già presenti non vengono toccate.</p>
+      <div class="row">
+        <label class="btn" for="inPcDir">Scegli la cartella ESAMI</label>
+        <label class="btn sec" for="inPcFiles">Scegli singoli file</label>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkPcArchivia" checked> Archivia anche gli originali nell'app (si aprono anche dal telefono). Se lo togli: solo le schede, gli originali restano nella cartella ESAMI del PC e lo spazio quasi non cresce.</label>
+      <input class="vh" type="file" id="inPcDir" webkitdirectory multiple>
+      <input class="vh" type="file" id="inPcFiles" accept="application/pdf,image/*" multiple>
+      <div class="op" id="opPc" hidden></div>
+      <div id="pcLista"></div>
+    </div>
+
+    <div class="card">
+      <h3>Condivisione con le app salute</h3>
+      <p class="mu" style="margin:0">Cartella Salute scrive un riepilogo di profilo, esami, valori e prossimi passi (<b>salute_esami.json</b>) nella cartella «Salute condivisa» di Google Drive: Peso Tracker, Pressione Tracker e l'app della dieta lo usano per le loro analisi e per i consigli sulla dieta. Qui, nella scheda Chiedi, si leggono i loro riepiloghi senza copiarli nella cartella.</p>
+      <div class="hchips" id="hchipsA"></div>
+      <dl class="info" id="driveInfo"></dl>
+      <label class="chk"><input type="checkbox" id="chkDriveAuto"> Aggiorna Drive in automatico dopo ogni esame salvato o eliminato e dopo il profilo</label>
+      <div class="row">
+        <button class="btn" type="button" id="btnDrive">Aggiorna Drive ora</button>
+        <button class="btn sec" type="button" id="btnLeggiAltre">Leggi le altre app</button>
+      </div>
+      <div class="op" id="opDrive" hidden></div>
+    </div>
+
+    <div class="card">
+      <h3>Esportazioni</h3>
+      <p class="mu" style="margin:0"><b>Indice per visita invalidità</b>: un foglio A4 in PDF con l'elenco in ordine di data dei referti che scegli, da portare alla visita INPS, legge 104 o revisione dell'assegno.</p>
+      <button class="btn" type="button" id="btnIndice">Indice per visita invalidità</button>
+      <p class="mu" style="margin:0">Copia di sicurezza di tutta la cartella (JSON) oppure i valori delle analisi in CSV per Excel.</p>
+      <div class="row">
+        <button class="btn sec" type="button" id="btnJson">Esporta cartella</button>
+        <button class="btn sec" type="button" id="btnCsv">Esporta valori CSV</button>
+      </div>
+      <div class="op" id="opEsporta" hidden></div>
+    </div>
+
+    <div class="card">
+      <h3>Documenti originali</h3>
+      <p class="mu" style="margin:0" id="spazio">I PDF e le foto dei referti sono archiviati nel tuo Google Drive (cartella «Cartella Salute (app)/originali») e si aprono dalla scheda di ogni esame; quelli già aperti restano disponibili anche offline su questo dispositivo.</p>
+      <button class="btn ghost sm" type="button" id="btnSpazio">Controlla spazio usato</button>
+      <p class="mu" style="margin:0">Le foto nuove vengono ridotte da sole prima di archiviarle. Questo pulsante riduce quelle già archiviate (restano leggibili; l'originale pieno resta sul PC).</p>
+      <button class="btn sec sm" type="button" id="btnComprimi">Comprimi le foto archiviate</button>
+      <div class="op" id="opComprimi" hidden></div>
+    </div>
+
+    <div class="card">
+      <h3>Informazioni</h3>
+      <dl class="info" id="info"></dl>
+      <p class="disc">Le spiegazioni marcate «IA» sono scritte dall'IA (Gemini o Claude, secondo il motore scelto in Altro) a partire dai referti: servono a capire meglio e a preparare le domande, non sono una diagnosi né sostituiscono il parere del medico. In caso di sintomi improvvisi o gravi chiama il 118.</p>
+    </div>
+  </section>
+</main>
+
+<!-- SCHEDA ESAME -->
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="dTitolo">
+  <div class="sheet-bar"><div class="wrap">
+    <button type="button" class="back" id="btnChiudi"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Indietro</button>
+    <span class="tt" id="sheetTt"></span>
+  </div></div>
+  <div class="wrap body" id="dettaglio"></div>
+</div>
+
+<!-- INDICE PER VISITA INVALIDITA' -->
+<div class="sheet" id="sheetInv" hidden role="dialog" aria-modal="true" aria-labelledby="invTitolo">
+  <div class="sheet-bar"><div class="wrap">
+    <button type="button" class="back" id="btnChiudiInv"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Indietro</button>
+    <span class="tt">Esportazioni</span>
+  </div></div>
+  <div class="wrap body">
+    <h2 id="invTitolo" style="margin:0">Indice per visita invalidità</h2>
+    <p class="mu" style="margin:0">Scegli i documenti da elencare. Il PDF riporta solo dati già presenti nella cartella (profilo e referti), in ordine dal più vecchio al più recente: nessuna valutazione e nessun testo dell'IA. Il file resta sul tuo dispositivo: non viene inviato a nessuno.</p>
+    <div class="card">
+      <div class="field">
+        <label for="invDal">Documenti dal…</label>
+        <input id="invDal" type="date">
+        <span class="mu" id="invDalNota"></span>
+      </div>
+      <div class="flab">Mostra tipologia</div>
+      <div class="filters" id="invFiltri" role="group" aria-label="Filtra per tipologia"></div>
+      <div class="inv-bar">
+        <span id="invConta" class="mu"></span>
+        <span class="row" style="flex:0 1 auto">
+          <button class="btn ghost sm" type="button" id="invTutti">Spunta visibili</button>
+          <button class="btn ghost sm" type="button" id="invNessuno">Togli visibili</button>
+        </span>
+      </div>
+    </div>
+    <div class="inv-avvisi" id="invAvvisi"></div>
+    <ul class="inv-list" id="invLista"></ul>
+    <div class="inv-foot">
+      <button class="btn" type="button" id="btnGeneraPdf">Genera PDF</button>
+      <div class="op" id="opIndice" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- VISUALIZZATORE DOCUMENTI -->
+<div class="sheet" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Documento originale">
+  <div class="sheet-bar"><div class="wrap">
+    <button type="button" class="back" id="btnChiudiV"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Indietro</button>
+    <span class="tt" id="viewerTt"></span>
+  </div></div>
+  <div class="wrap">
+    <div class="row" style="padding-top:10px">
+      <div class="zoom"><button class="btn ghost sm" type="button" id="zMeno" aria-label="Riduci">−</button><button class="btn ghost sm" type="button" id="zPiu" aria-label="Ingrandisci">+</button></div>
+      <button class="btn sec sm" type="button" id="btnScaricaV">Scarica originale</button>
+    </div>
+    <div class="op" id="opViewer" hidden style="margin-top:10px"></div>
+    <div class="pages" id="viewerPages"></div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Schede">
+  <div class="wrap" role="tablist">
+    <button type="button" role="tab" data-v="diario" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Diario</button>
+    <button type="button" role="tab" data-v="tipologie" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Tipologie</button>
+    <button type="button" role="tab" data-v="aggiungi" aria-selected="false" class="plus"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>Aggiungi</button>
+    <button type="button" role="tab" data-v="chiedi" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/><path d="M9 9h6M9 12h4"/></svg>Chiedi</button>
+    <button type="button" role="tab" data-v="altro" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Altro</button>
+  </div>
+</nav>
+
+<script src="config.js"></script>
+<script src="cs-motore.js"></script>
+<script>
+/* SaluteHub 2.0 — scambio dati tra le app salute (Peso Tracker, Pressione Tracker, Cartella Salute, app della dieta).
+   Ogni app scrive SOLO il proprio riepilogo nella cartella Google Drive «Salute condivisa» e legge quelli
+   delle altre al momento. Versione autonoma: usa direttamente le API di Google Drive. Formato: salute-condivisa/1. */
+(function () {
+  'use strict';
+  const CARTELLA = 'Salute condivisa';
+  const APP = {
+    'salute_peso.json': 'Peso Tracker',
+    'salute_pressione.json': 'Pressione Tracker',
+    'salute_esami.json': 'Cartella Salute',
+    'salute_dieta.json': 'App della dieta'
+  };
+  let idCartella = null;
+  const D = () => window.CS.drive;
+  const errore = e => window.CS.msg(e);
+
+  async function cartella(crea) {
+    if (idCartella) return idCartella;
+    const f = await D().cercaFile(`name = '${CARTELLA}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and 'me' in owners`);
+    idCartella = f[0] ? f[0].id : null;
+    if (!idCartella && crea) idCartella = await D().cartellaDrive(CARTELLA, 'root', true);
+    return idCartella;
+  }
+
+  async function leggi(escludi, onPasso) {
+    const step = onPasso || (() => {});
+    if (!window.CS.connesso()) throw { code: 'no_google' };
+    step(10, `Cerco la cartella «${CARTELLA}»…`);
+    const cart = await cartella(false);
+    const out = {};
+    if (!cart) return { cartella: null, dati: out, mancanti: Object.keys(APP).filter(f => f !== escludi) };
+    step(25, 'Elenco i riepiloghi presenti…');
+    const files = (await D().cercaFile(`'${cart}' in parents and name contains 'salute_' and trashed = false`)).filter(f => APP[f.name] && f.name !== escludi);
+    const ultimo = {};
+    for (const f of files) if (!ultimo[f.name] || String(f.modifiedTime) > String(ultimo[f.name].modifiedTime)) ultimo[f.name] = f;
+    const nomi = Object.keys(ultimo);
+    for (let i = 0; i < nomi.length; i++) {
+      const f = ultimo[nomi[i]];
+      step(30 + Math.round(i / Math.max(1, nomi.length) * 65), `Leggo ${APP[f.name]} (${i + 1} di ${nomi.length})…`);
+      try {
+        const testo = await (await D().scaricaDrive(f.id)).text();
+        out[f.name] = { app: APP[f.name], fileId: f.id, modificato: f.modifiedTime, dati: JSON.parse(testo) };
+      } catch (e) { out[f.name] = { app: APP[f.name], errore: errore(e) }; }
+    }
+    return { cartella: cart, dati: out, mancanti: Object.keys(APP).filter(n => n !== escludi && !out[n]) };
+  }
+
+  // Aggiorna il proprio riepilogo (stesso file) e sposta nel cestino eventuali doppioni.
+  async function scrivi(nome, oggetto, onPasso) {
+    const step = onPasso || (() => {});
+    if (!window.CS.connesso()) throw { code: 'no_google' };
+    step(10, `Cerco la cartella «${CARTELLA}»…`);
+    const cart = await cartella(true);
+    step(35, 'Cerco la versione precedente…');
+    const vecchi = (await D().cercaFile(`'${cart}' in parents and name = '${nome}' and trashed = false`)).sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+    const txt = JSON.stringify(oggetto, null, 1);
+    step(60, `Scrivo ${nome} (${(txt.length / 1024).toFixed(1).replace('.', ',')} KB)…`);
+    let nid = null;
+    if (vecchi[0]) { try { nid = (await D().aggiornaFileDrive(vecchi[0].id, txt)).id; } catch (e) { if (e.code !== 'drive_403' && e.code !== 'drive_404') throw e; } }
+    if (!nid) nid = (await D().caricaSuDrive(new Blob([txt], { type: 'application/json' }), nome, 'application/json', cart)).id;
+    let cest = 0;
+    for (let i = 0; i < vecchi.length; i++) {
+      if (vecchi[i].id === nid) continue;
+      step(80 + Math.round(i / Math.max(1, vecchi.length) * 15), 'Sposto nel cestino le copie doppie…');
+      try { await D().cestinaDrive(vecchi[i].id); cest++; } catch (e) { /* già rimossa */ }
+    }
+    return { fileId: nid, kb: txt.length / 1024, cestinati: cest };
+  }
+
+  // Testo compatto per l'IA con i riepiloghi letti
+  function contesto(letti) {
+    const d = letti && letti.dati ? letti.dati : {};
+    const righe = [];
+    for (const [nome, x] of Object.entries(d)) {
+      if (!x || !x.dati) continue;
+      const quando = x.dati.aggiornato ? ` (aggiornato il ${new Date(x.dati.aggiornato).toLocaleDateString('it-IT')})` : '';
+      righe.push(`== ${x.app}${quando} ==\n${String(x.dati.testo_ia || '').slice(0, 6000)}`);
+    }
+    return righe.join('\n\n');
+  }
+
+  window.SaluteHub = { leggi, scrivi, contesto, errore, APP, CARTELLA };
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const VER = '2.0.0';
+const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const MESI3 = ['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
+
+const TIPI = [
+  { k: 'analisi', breve: 'Analisi', nome: 'Analisi di laboratorio', desc: 'Sangue, urine, PSA, ormoni', ic: '<path d="M8 3h8M9.5 3v13.5a2.5 2.5 0 0 0 5 0V3M9.5 11h5"/>' },
+  { k: 'ortopedia', breve: 'Ortopedia', nome: 'Visite ortopediche', desc: 'Ossa, articolazioni, mani', ic: '<circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8.5 8.5l7 7"/>' },
+  { k: 'neurologia', breve: 'Neurologia', nome: 'Neurologia ed elettromiografia', desc: 'Nervi, radici, EMG', ic: '<path d="M3 12h4l2-5 3 10 2-5h7"/>' },
+  { k: 'radiologia', breve: 'Radiologia', nome: 'Radiologia e immagini', desc: 'RX, ecografie, TAC, RM', ic: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8 9h8M8 12h8M9 15h6"/>' },
+  { k: 'dolore', breve: 'Dolore', nome: 'Terapia del dolore', desc: 'Algologia, infiltrazioni, cannabis', ic: '<path d="M18 3l3 3M16 5l3 3M17 7l-9 9-3 1 1-3 9-9M11 10l3 3M3 21l3-3"/>' },
+  { k: 'cardiologia', breve: 'Cardiologia', nome: 'Cardiologia', desc: 'Visite, ECG, ecocardio', ic: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>' },
+  { k: 'pneumologia', breve: 'Pneumologia', nome: 'Pneumologia e sonno', desc: 'Respiro, apnee notturne', ic: '<path d="M12 4v8M12 11c-1 1-2 1.5-3 1.5M12 11c1 1 2 1.5 3 1.5M9 7c-3 1-5 5-5 10 0 2 2 3 4 2l2-1V9M15 7c3 1 5 5 5 10 0 2-2 3-4 2l-2-1V9"/>' },
+  { k: 'otorino', breve: 'Otorino', nome: 'Otorinolaringoiatria', desc: 'Orecchio, naso, gola, vertigini', ic: '<path d="M8 9a4 4 0 1 1 8 0c0 3-3 4-3 7a2.5 2.5 0 0 1-5 0"/><path d="M11 9a1.5 1.5 0 0 1 3 0"/>' },
+  { k: 'urologia', breve: 'Urologia', nome: 'Urologia', desc: 'Prostata, reni, vie urinarie', ic: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>' },
+  { k: 'altro', breve: 'Altro', nome: 'Altre visite', desc: 'Tutto il resto', ic: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>' }
+];
+const TIPO = Object.fromEntries(TIPI.map(t => [t.k, t]));
+const DISTRETTI = {
+  cervicale: 'Colonna cervicale', lombare: 'Colonna dorsale e lombare', bacino: 'Bacino e cisti iliaca', anca: 'Anche e protesi',
+  spalla: 'Spalle', mani: 'Mani e polsi', ginocchio: 'Ginocchia', prostata: 'Prostata e pavimento pelvico', reni: 'Reni e calcoli',
+  stomaco: 'Stomaco ed esofago', intestino: 'Intestino', pelle: 'Pelle e nei', occhi: 'Occhi', orecchio: 'Orecchio ed equilibrio',
+  cuore: 'Cuore e pressione', sonno: 'Respiro e sonno', torace: 'Torace', addome: 'Addome', testa: 'Testa, cervello e volto', generale: 'Quadro generale e invalidità'
+};
+const tipo = k => TIPO[k] || TIPO.altro;
+
+const CHIAVI = 'leucociti, eritrociti, emoglobina, ematocrito, mcv, mch, mchc, rdw, piastrine, neutrofili, neutrofili_pct, linfociti, linfociti_pct, monociti, monociti_pct, eosinofili, eosinofili_pct, basofili, basofili_pct, ves, glucosio, hba1c, colesterolo_totale, colesterolo_hdl, colesterolo_ldl, trigliceridi, creatinina, egfr, azotemia, acido_urico, sodio, potassio, calcio, ferritina, sideremia, vitamina_b12, acido_folico, vitamina_d, bilirubina_totale, ast, alt, ggt, fosfatasi_alcalina, proteine_totali, pcr, fattore_reumatoide, tsh, ft4, psa_totale, inr, pt_pct, ptt, ph_urine, peso_specifico_urine, peso, bmi, circ_addome, pa_sistolica, pa_diastolica, fc, spo2';
+
+const S = {
+  visite: [], profilo: null, caricato: false, mode: 'attesa',
+  db: null, assets: null, downloads: null,
+  vista: 'diario', filtroTipo: '', cerca: '', ordine: 'desc', tuttiTodo: false,
+  aperta: null, bozza: null, valori: [], chat: [], focusId: null, viewer: null, trendKey: '', distretto: ''
+};
+
+/* ---------- utilità ---------- */
+function itData(s) { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; }
+function dataLunga(s) { const [y, m, d] = s.split('-').map(Number); return `${d} ${MESI[m - 1]} ${y}`; }
+function oggi() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function num(v) { if (v == null) return null; const m = String(v).replace(/\s/g, '').replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : null; }
+function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function nuovoId() { return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function righe(t) { return String(t || '').split('\n').map(s => s.replace(/^[-•*]\s*/, '').trim()).filter(Boolean); }
+function ordina(a, b) { return (a.data < b.data ? 1 : a.data > b.data ? -1 : String(b.creato || '').localeCompare(String(a.creato || ''))); }
+function todoAperti(v) { return (Array.isArray(v.daFare) ? v.daFare : []).filter(t => t && !t.fatto); }
+function fuori(v) { return (Array.isArray(v.valori) ? v.valori : []).filter(x => x && (x.flag === 'H' || x.flag === 'L')); }
+function parseRif(r) {
+  const s = String(r || '').replace(/\s/g, '').replace(/,/g, '.');
+  let m = s.match(/^(-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)$/); if (m) return { lo: +m[1], hi: +m[2] };
+  m = s.match(/^<=?(\d+(?:\.\d+)?)$/); if (m) return { hi: +m[1] };
+  m = s.match(/^>=?(\d+(?:\.\d+)?)$/) || s.match(/^superiorea(\d+(?:\.\d+)?)$/i); if (m) return { lo: +m[1] };
+  return null;
+}
+function fmtTesto(t) {
+  // markdown leggero per le risposte dell'IA: paragrafi, elenchi, grassetto
+  const out = []; let ul = null;
+  for (const raw of String(t || '').split('\n')) {
+    const line = raw.trim();
+    const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*/, '');
+    if (/^[-•*]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) { if (!ul) { ul = []; } ul.push('<li>' + inl(line.replace(/^([-•*]|\d+[.)])\s+/, '')) + '</li>'); continue; }
+    if (ul) { out.push('<ul>' + ul.join('') + '</ul>'); ul = null; }
+    if (line) out.push('<p>' + inl(line) + '</p>');
+  }
+  if (ul) out.push('<ul>' + ul.join('') + '</ul>');
+  return out.join('');
+}
+
+function chi() {
+  const p = S.profilo || {};
+  const nome = String(p.nome || '').trim();
+  let s = nome ? `di ${nome}` : 'del paziente';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(p.nascita || '')) {
+    const [y, m, d] = p.nascita.split('-').map(Number), o = new Date();
+    let a = o.getFullYear() - y; if (o.getMonth() + 1 < m || (o.getMonth() + 1 === m && o.getDate() < d)) a--;
+    s += ` (data di nascita ${pad(d)}/${pad(m)}/${y}, ${a} anni)`;
+  }
+  return s;
+}
+
+/* ---------- capacità ---------- */
+const useCap = name => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+let pSample = null;
+const getSample = () => (pSample ??= useCap('sample'));
+
+function msgErr(e) {
+  const c = e && e.code;
+  const m = {
+    no_sample: 'IA non configurata: inserisci la chiave in Altro › Collegamenti e IA, oppure compila a mano.',
+    no_google: 'Google Drive non collegato: premi «Accedi a Google» in alto.',
+    chiave_ia: (e && e.message) || 'chiave IA non valida: controllala in Altro › Collegamenti e IA.',
+    offline: (e && e.message) || 'connessione assente: riprova quando torna la rete.',
+    ia_http: (e && e.message) || 'il servizio IA ha risposto con un errore.',
+    drive_http: (e && e.message) || 'Google Drive ha risposto con un errore.',
+    images_unavailable: 'nessun testo leggibile nel documento: riprova o compila a mano.',
+    not_granted: 'non hai autorizzato la cartella a usare Claude (alla prossima apertura ti verrà chiesto di nuovo).',
+    sampling_disabled: 'Claude non è disponibile per questo account.',
+    rate_limited: 'troppe richieste o limite di utilizzo raggiunto: riprova tra qualche minuto.',
+    session_expired: 'accesso scaduto: riaccedi a Google.',
+    image_rejected: 'immagine non accettata: prova con un\'altra foto.',
+    refused: 'il motore IA non ha elaborato questo documento: compila a mano.',
+    empty_completion: 'nessuna risposta dall\'IA: riprova.',
+    invalid_json: 'risposta dell\'IA non leggibile: riprova o compila a mano.',
+    prompt_too_large: 'documento troppo lungo per una sola lettura: carica meno pagine.',
+    cancelled: 'operazione interrotta da te.',
+    pdfjs: 'non riesco a caricare il lettore PDF: controlla la connessione e riprova.',
+    jspdf: 'non riesco a caricare il generatore di PDF: controlla la connessione e riprova.',
+    no_sel: 'nessun documento spuntato: scegline almeno uno.',
+    pdf: 'il PDF non si apre (forse è protetto da password).',
+    no_assets: 'l\'archivio dei documenti non è disponibile in questa vista.',
+    no_dl: 'il salvataggio di file non è disponibile in questa vista.',
+    declined: 'salvataggio del file annullato.',
+    too_large: 'file troppo grande (massimo 20 MB).',
+    unsupported_type: 'tipo di file non supportato: usa PDF, JPG, PNG o WebP.',
+    quota_or_state: 'spazio dei documenti esaurito.',
+    store_unavailable: 'archivio dei documenti momentaneamente non raggiungibile: riprova.',
+    invalid_argument: 'l\'archivio ha rifiutato la scrittura (dati non validi o permessi).',
+    resource_exhausted: 'troppe operazioni ravvicinate: riprova tra poco.',
+    unavailable: 'archivio momentaneamente non raggiungibile: riprova.',
+    revoked: 'accesso all\'archivio revocato: ricarica la pagina.',
+    attesa: 'archivio non ancora collegato: riprova tra qualche secondo.',
+    fetch: 'non riesco a leggere il documento archiviato.'
+  }[c];
+  return m || ((e && e.message) ? e.message : 'errore imprevisto') + (c ? ` [${c}]` : '');
+}
+
+/* ---------- pannello di avanzamento ---------- */
+function Op(el) {
+  let t0 = 0, tick = null, creepT = null, pct = 0;
+  el.innerHTML = '<div class="op-head"><span class="op-name"></span><span class="op-time">0:00</span></div><div class="pbar"><i></i></div><div class="op-state"></div><div class="op-out"></div>';
+  const q = s => el.querySelector(s);
+  const clock = () => { const s = Math.floor((Date.now() - t0) / 1000); q('.op-time').textContent = `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+  const stop = () => { clearInterval(tick); clearInterval(creepT); tick = creepT = null; };
+  const api = {
+    start(name) { stop(); t0 = Date.now(); pct = 0; el.hidden = false; el.className = 'op run'; q('.op-name').textContent = name; q('.op-out').textContent = ''; api.set(2, 'In corso…'); clock(); tick = setInterval(clock, 250); },
+    set(p, txt) { pct = p; q('.pbar i').style.width = p + '%'; if (txt) q('.op-state').textContent = txt; },
+    creep(to) { clearInterval(creepT); creepT = setInterval(() => { pct += (to - pct) * 0.035; q('.pbar i').style.width = pct.toFixed(1) + '%'; }, 400); },
+    secs() { return ((Date.now() - t0) / 1000).toFixed(1).replace('.', ','); },
+    ok(msg) { const s = api.secs(); stop(); clock(); el.className = 'op ok'; api.set(100, 'Finito.'); q('.op-out').textContent = `OK – ${msg} (${s} s)`; },
+    err(msg) { const s = api.secs(); stop(); clock(); el.className = 'op err'; q('.op-state').textContent = 'Interrotto.'; q('.op-out').textContent = `ERRORE – ${msg} (${s} s)`; },
+    hide() { stop(); el.hidden = true; }
+  };
+  return api;
+}
+const opLettura = Op($('#opLettura')), opSalva = Op($('#opSalva')), opChat = Op($('#opChat')), opProfilo = Op($('#opProfilo')), opEsporta = Op($('#opEsporta')), opViewer = Op($('#opViewer')), opIndice = Op($('#opIndice'));
+
+/* ---------- archivio ---------- */
+function setSync(kind, txt) { const el = $('#sync'); el.className = 'sync ' + kind; el.lastElementChild.textContent = txt; }
+function bannerErr(txt) { const g = $('#globalErr'); g.hidden = !txt; g.textContent = txt || ''; }
+
+async function init() {
+  setSync('wait', 'Collegamento…');
+  const db = await useCap('db');
+  if (!db) {
+    S.mode = 'assente'; setSync('err', 'Archivio non disponibile');
+    bannerErr('L\'archivio locale non è disponibile: il browser blocca il salvataggio dei dati (finestra anonima?).');
+    S.caricato = true; renderAll(); return;
+  }
+  S.db = db; S.mode = 'cloud';
+  db.collection('visite').orderBy('data', 'desc').limit(1000).onSnapshot(snap => {
+    S.visite = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })).filter(v => /^\d{4}-\d{2}-\d{2}$/.test(v.data || ''));
+    S.caricato = true;
+    window.CS.pill();
+    bannerErr('');
+    renderAll();
+    if (S.aperta) { if (S.visite.some(v => v.id === S.aperta)) renderDettaglio(); else chiudiDettaglio(); }
+  }, e => { setSync('err', 'Archivio non raggiungibile'); bannerErr('Archivio non raggiungibile: ' + msgErr(e) + ' Ricarica la pagina per riprovare.'); });
+  db.doc('profilo/io').onSnapshot(s => { S.profilo = s.exists ? s.data() : null; renderProfilo(); }, () => {});
+  useCap('assets').then(a => { S.assets = a; renderInfo(); aggiornaUsage(); });
+  db.doc('config/condivisione').get().then(c => { if (c.exists) { const d = c.data() || {}; CFG.driveAuto = d.driveAuto !== false; CFG.ultimo = d.ultimo || null; } renderCondivisione(); }).catch(() => {});
+  useCap('downloads').then(d => { S.downloads = d; });
+  db.doc('config/pc').get().then(c => { if (c.exists) { PC.archivia = (c.data() || {}).archivia !== false; $('#chkPcArchivia').checked = PC.archivia; } }).catch(() => {});
+}
+function col() { if (!S.db) throw { code: 'attesa' }; return S.db.collection('visite'); }
+
+/* ---------- render generale ---------- */
+function renderAll() { if (!$('#sheetInv').hidden) renderIndice(); renderSommario(); renderTodo(); renderFiltri(); renderLista(); renderTipologie(); renderTrend(); renderEvo(); renderInfo(); renderMeter(); renderPc(); }
+
+/* ---------- evoluzione per distretto ---------- */
+function renderEvo() {
+  const cont = {}; S.visite.forEach(v => { if (v.distretto) cont[v.distretto] = (cont[v.distretto] || 0) + 1; });
+  const keys = Object.keys(DISTRETTI).filter(k => cont[k]);
+  const sel = $('#selEvo');
+  if (!keys.length) { sel.hidden = true; $('#evoLista').innerHTML = '<p class="mu">Gli esami compariranno qui quando avranno una parte del corpo assegnata.</p>'; $('#btnEvo').hidden = true; return; }
+  sel.hidden = false;
+  if (!keys.includes(S.distretto)) S.distretto = keys.includes('cervicale') ? 'cervicale' : keys[0];
+  sel.innerHTML = keys.map(k => `<option value="${k}" ${k === S.distretto ? 'selected' : ''}>${esc(DISTRETTI[k])} · ${cont[k]}</option>`).join('');
+  const V = S.visite.filter(v => v.distretto === S.distretto).sort(ordina).reverse();
+  $('#evoLista').innerHTML = V.map(v => `<button type="button" class="evo-item t-${esc(tipo(v.tipo).k)}" data-apri="${esc(v.id)}">
+    <span class="d">${esc(itData(v.data))} · ${esc(tipo(v.tipo).nome)}</span><b>${esc(v.titolo)}</b>
+    <span class="r">${esc((v.spiegazione && v.spiegazione.sintesi) || v.referto || '')}</span></button>`).join('');
+  $('#btnEvo').hidden = V.length < 2;
+}
+async function analizzaEvo() {
+  const op = Op($('#opEvo')), out = $('#evoRisposta'), btn = $('#btnEvo');
+  const V = S.visite.filter(v => v.distretto === S.distretto).sort(ordina).reverse();
+  btn.disabled = true; out.hidden = true;
+  op.start('Analisi dell\'evoluzione'); op.set(15, 'L’IA confronta gli esami in ordine di tempo…'); op.creep(92);
+  try {
+    const sample = await getSample(); if (!sample) throw { code: 'no_sample' };
+    const dati = V.map(v => ({ data: v.data, tipo: tipo(v.tipo).nome, titolo: v.titolo, referto: (v.referto || '').slice(0, 1500), indicazioni: v.consigli,
+      valori: (v.valori || []).map(x => `${x.nome} ${x.valore} ${x.um || ''}${x.flag ? ' [' + x.flag + ']' : ''}`) }));
+    const { text } = await sample(`Sei l'assistente della "Cartella Salute" ${chi()}. Ti passo, in ordine dal più vecchio al più recente, tutti i referti che riguardano: ${DISTRETTI[S.distretto]}.
+Scrivi in italiano semplice:
+1) una sintesi dell'evoluzione in 3-4 frasi;
+2) "Cosa è peggiorato" (elenco puntato, con le date e i dettagli che lo dimostrano);
+3) "Cosa è migliorato o rimasto stabile" (elenco puntato con date);
+4) "Domande da fare al medico" (3-5 punti).
+Confronta solo ciò che è scritto nei referti; se due esami usano metodi diversi (RX, RM, TC) dillo. Non fare diagnosi certe e non suggerire terapie.
+REFERTI: ${JSON.stringify(dati).slice(0, 150000)}`, { modelTier: 'default', cache: false });
+    out.innerHTML = fmtTesto(text); out.hidden = false;
+    op.ok(`${V.length} esami confrontati`);
+  } catch (e) { op.err(msgErr(e)); }
+  finally { btn.disabled = false; }
+}
+
+function renderSommario() {
+  const V = S.visite;
+  $('#sNum').textContent = S.caricato ? V.length : '–';
+  const u = V.slice().sort(ordina)[0];
+  $('#sUlt').textContent = u ? itData(u.data).slice(0, 5) : '–';
+  $('#sUltTxt').textContent = u ? tipo(u.tipo).breve.toLowerCase() + ', ultimo' : 'ultimo esame';
+  $('#sTodo').textContent = S.caricato ? V.reduce((n, v) => n + todoAperti(v).length, 0) : '–';
+}
+
+function tuttiTodo() {
+  const out = [];
+  for (const v of S.visite) (Array.isArray(v.daFare) ? v.daFare : []).forEach((t, i) => { if (t && t.testo) out.push({ v, t, i }); });
+  return out;
+}
+function renderTodo() {
+  const L = $('#todoList');
+  const aperti = tuttiTodo().filter(x => !x.t.fatto).sort((a, b) => {
+    const ea = a.t.entro || '9999', eb = b.t.entro || '9999';
+    return ea < eb ? -1 : ea > eb ? 1 : ordina(a.v, b.v);
+  });
+  if (!S.caricato) return;
+  if (!aperti.length) { L.innerHTML = '<p class="mu">Nessun passo in sospeso. Quando un referto chiede un controllo o un esame, comparirà qui.</p>'; $('#btnTuttiTodo').hidden = true; return; }
+  const vis = S.tuttiTodo ? aperti : aperti.slice(0, 5);
+  const oggiS = oggi();
+  L.innerHTML = vis.map(x => `<label class="todo"><input type="checkbox" data-v="${esc(x.v.id)}" data-i="${x.i}" aria-label="Fatto">
+    <span class="tx"><span>${esc(x.t.testo)}</span>${x.t.entro ? `<span class="scad ${x.t.entro < oggiS ? 'late' : ''}">${x.t.entro < oggiS ? 'Scaduto il' : 'Entro il'} ${esc(itData(x.t.entro))}</span>` : ''}
+    <button type="button" data-apri="${esc(x.v.id)}">${esc(itData(x.v.data))} · ${esc(x.v.titolo || tipo(x.v.tipo).nome)}</button></span></label>`).join('');
+  $('#btnTuttiTodo').hidden = aperti.length <= 5;
+  $('#btnTuttiTodo').textContent = S.tuttiTodo ? 'Mostra meno' : `Mostra tutti (${aperti.length})`;
+}
+async function segnaTodo(id, i, fatto) {
+  const v = S.visite.find(x => x.id === id); if (!v || !Array.isArray(v.daFare) || !v.daFare[i]) return;
+  const arr = v.daFare.map((t, j) => j === i ? Object.assign({}, t, { fatto, fattoIl: fatto ? oggi() : null }) : t);
+  try { await col().doc(id).update({ daFare: arr, aggiornato: new Date().toISOString() }); }
+  catch (e) { bannerErr('Non ho salvato il passo: ' + msgErr(e)); }
+}
+
+function renderFiltri() {
+  const cont = {}; S.visite.forEach(v => { cont[v.tipo] = (cont[v.tipo] || 0) + 1; });
+  const b = [`<button type="button" data-t="" aria-pressed="${!S.filtroTipo}">Tutti ${S.visite.length || ''}</button>`];
+  TIPI.forEach(t => { if (cont[t.k]) b.push(`<button type="button" data-t="${t.k}" aria-pressed="${S.filtroTipo === t.k}">${esc(t.breve)} ${cont[t.k]}</button>`); });
+  $('#filtri').innerHTML = b.join('');
+}
+
+function cerca(v, q) {
+  if (!q) return true;
+  const hay = [v.titolo, v.struttura, v.medico, v.motivo, v.referto, tipo(v.tipo).nome, (v.consigli || []).join(' '), (v.valori || []).map(x => x.nome).join(' '), v.spiegazione && v.spiegazione.sintesi].join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+function renderLista() {
+  const L = $('#lista');
+  if (!S.caricato) return;
+  if (S.mode === 'assente') { L.innerHTML = '<div class="empty"><b>Archivio non disponibile</b><span>Accedi a Google o importa i dati in Altro.</span></div>'; return; }
+  let V = S.visite.filter(v => (!S.filtroTipo || v.tipo === S.filtroTipo) && cerca(v, S.cerca)).sort(ordina);
+  if (S.ordine === 'asc') V.reverse();
+  if (!S.visite.length) { L.innerHTML = '<div class="empty"><b>La cartella è vuota</b><span>Aggiungi il primo esame: carica il PDF del referto e l\'IA compila la scheda.</span><button class="btn" type="button" data-vai="aggiungi">Aggiungi un esame</button></div>'; return; }
+  if (!V.length) { L.innerHTML = '<div class="empty"><b>Nessun risultato</b><span>Cambia la ricerca o il filtro.</span></div>'; return; }
+  let out = '', mese = '';
+  for (const v of V) {
+    const [y, m, d] = v.data.split('-').map(Number);
+    const mm = `${MESI[m - 1]} ${y}`;
+    if (mm !== mese) { mese = mm; out += `<div class="mese">${mm}</div>`; }
+    const f = fuori(v).length, t = todoAperti(v).length, a = (v.allegati || []).length;
+    const fl = [];
+    if (f) fl.push(`<span class="flag h">${f} ${f === 1 ? 'valore' : 'valori'} fuori range</span>`);
+    if (v.spiegazione && v.spiegazione.sintesi && !v.specialistaSpiega) fl.push('<span class="flag ia">Spiegazione IA</span>');
+    if (t) fl.push(`<span class="flag todo">${t} da fare</span>`);
+    if (a) fl.push(`<span class="flag doc">${a} ${a === 1 ? 'documento' : 'documenti'}</span>`);
+    out += `<button type="button" class="voce t-${esc(tipo(v.tipo).k)}" data-apri="${esc(v.id)}">
+      <span class="gg"><b>${d}</b><small>${MESI3[m - 1]}</small></span>
+      <span class="co"><span class="chip">${esc(tipo(v.tipo).nome)}</span><span class="ti">${esc(v.titolo || tipo(v.tipo).nome)}</span>
+      <span class="st">${esc([v.struttura, v.medico].filter(Boolean).join(' · ') || '—')}</span>
+      ${fl.length ? `<span class="fl">${fl.join('')}</span>` : ''}</span></button>`;
+  }
+  L.innerHTML = out;
+}
+
+function renderTipologie() {
+  const G = $('#tgrid');
+  G.innerHTML = TIPI.map(t => {
+    const V = S.visite.filter(v => v.tipo === t.k).sort(ordina);
+    return `<button type="button" class="tcard t-${t.k} ${V.length ? '' : 'vuota'}" data-tipo="${t.k}">
+      <span class="between"><span class="ic"><svg viewBox="0 0 24 24">${t.ic}</svg></span><span class="n">${V.length}</span></span>
+      <b>${esc(t.nome)}</b><span>${V.length ? 'Ultimo: ' + esc(itData(V[0].data)) : esc(t.desc)}</span></button>`;
+  }).join('');
+}
+
+/* ---------- andamento valori ---------- */
+function serie() {
+  const m = {};
+  for (const v of S.visite) for (const x of (v.valori || [])) {
+    const k = x && (x.chiave || '').trim(); const n = num(x && x.valore);
+    if (!k || n == null) continue;
+    (m[k] ??= { nome: x.nome, um: x.um, rif: x.rif, punti: [] }).punti.push({ data: v.data, n, val: x.valore, flag: x.flag, id: v.id });
+  }
+  Object.values(m).forEach(s => s.punti.sort((a, b) => a.data < b.data ? -1 : 1));
+  return m;
+}
+function renderTrend() {
+  const M = serie();
+  const keys = Object.keys(M).filter(k => M[k].punti.length >= 2).sort((a, b) => M[a].nome.localeCompare(M[b].nome, 'it'));
+  const sel = $('#selTrend');
+  if (!keys.length) { sel.hidden = true; $('#trend').innerHTML = '<p class="mu">Servono almeno due analisi con lo stesso valore per vedere l\'andamento.</p>'; return; }
+  sel.hidden = false;
+  if (!keys.includes(S.trendKey)) S.trendKey = keys.includes('colesterolo_totale') ? 'colesterolo_totale' : keys[0];
+  sel.innerHTML = keys.map(k => `<option value="${esc(k)}" ${k === S.trendKey ? 'selected' : ''}>${esc(M[k].nome)}${M[k].um ? ' (' + esc(M[k].um) + ')' : ''} · ${M[k].punti.length} misure</option>`).join('');
+  const s = M[S.trendKey];
+  const rif = parseRif(s.rif);
+  const W = 600, H = 230, L = 46, R = 22, T = 22, B = 34;
+  const vals = s.punti.map(p => p.n).concat(rif ? [rif.lo, rif.hi].filter(x => x != null) : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const padv = (hi - lo) * 0.18; lo -= padv; hi += padv;
+  if (Math.min(...s.punti.map(p => p.n)) >= 0 && lo < 0) lo = 0;
+  const t = p => new Date(p.data + 'T12:00:00').getTime();
+  const t0 = t(s.punti[0]), t1 = t(s.punti[s.punti.length - 1]);
+  const X = p => t1 === t0 ? (L + (W - L - R) / 2) : L + (t(p) - t0) / (t1 - t0) * (W - L - R);
+  const Y = n => T + (hi - n) / (hi - lo) * (H - T - B);
+  const fmt = n => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toString().replace('.', ',');
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const n = lo + (hi - lo) * i / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(n).toFixed(1)}" y2="${Y(n).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${(Y(n) + 4).toFixed(1)}" text-anchor="end">${fmt(n)}</text>`; }
+  if (rif) { const yh = Y(rif.hi != null ? Math.min(rif.hi, hi) : hi), yl = Y(rif.lo != null ? Math.max(rif.lo, lo) : lo); g += `<rect x="${L}" y="${yh.toFixed(1)}" width="${W - L - R}" height="${Math.max(0, yl - yh).toFixed(1)}" fill="var(--ok-soft)"/>`; }
+  const d = s.punti.map((p, i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)},${Y(p.n).toFixed(1)}`).join(' ');
+  let pts = '';
+  s.punti.forEach(p => {
+    const [y, m] = p.data.split('-').map(Number);
+    const bad = p.flag === 'H' || p.flag === 'L';
+    pts += `<circle cx="${X(p).toFixed(1)}" cy="${Y(p.n).toFixed(1)}" r="5.5" fill="${bad ? 'var(--crit)' : 'var(--accent)'}" stroke="var(--surface)" stroke-width="2"/>
+      <text class="v" x="${X(p).toFixed(1)}" y="${(Y(p.n) - 11).toFixed(1)}" text-anchor="middle">${esc(p.val)}</text>
+      <text x="${X(p).toFixed(1)}" y="${H - 10}" text-anchor="middle">${MESI3[m - 1].toLowerCase()} ${String(y).slice(2)}</text>`;
+  });
+  const ultimo = s.punti[s.punti.length - 1], prima = s.punti[s.punti.length - 2];
+  const diff = ultimo.n - prima.n;
+  $('#trend').innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento ${esc(s.nome)}">${g}<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${pts}</svg>
+    <p class="mu">Riferimento: ${esc(s.rif || 'non indicato')}. Ultimo valore ${esc(ultimo.val)} ${esc(s.um || '')} (${esc(itData(ultimo.data))}), ${diff === 0 ? 'invariato' : (diff > 0 ? 'in aumento di ' : 'in calo di ') + fmt(Math.abs(diff))} rispetto al ${esc(itData(prima.data))}.</p>`;
+}
+
+/* ---------- dettaglio ---------- */
+function apriDettaglio(id) {
+  S.aperta = id; renderDettaglio();
+  $('#sheet').hidden = false; $('#sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('#btnChiudi').focus();
+}
+function chiudiDettaglio() { S.aperta = null; $('#sheet').hidden = true; document.body.style.overflow = ''; }
+
+function precedente(v, chiave) {
+  if (!chiave) return null;
+  const prima = S.visite.filter(x => x.data < v.data && x.id !== v.id).sort(ordina);
+  for (const p of prima) { const x = (p.valori || []).find(y => y.chiave === chiave); if (x && num(x.valore) != null) return { x, p }; }
+  return null;
+}
+function lista(arr) { return `<ul class="lst">${arr.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`; }
+function bloccoSpieg(sp, specialista) {
+  if (!sp || !sp.sintesi) return '';
+  const inner = `<p class="testo">${esc(sp.sintesi)}</p>
+    ${sp.pro && sp.pro.length ? `<div class="pro"><h4>Pro</h4>${lista(sp.pro)}</div>` : ''}
+    ${sp.contro && sp.contro.length ? `<div class="contro"><h4>Contro</h4>${lista(sp.contro)}</div>` : ''}
+    ${sp.consigli && sp.consigli.length ? `<div class="cons"><h4>Consigli utili</h4>${lista(sp.consigli)}</div>` : ''}
+    <p class="disc">Scritta dall'IA${sp.creata ? ' il ' + esc(itData(String(sp.creata).slice(0, 10))) : ''} sulla base del referto: è informativa e non sostituisce il parere del medico.</p>`;
+  if (specialista) return `<details class="more spieg ia"><summary>Spiegazione in parole semplici (IA)</summary>${inner}</details>`;
+  return `<div class="spieg ia"><div class="between"><h3>Spiegazione IA</h3><span class="flag ia">non presente nel referto</span></div>${inner}</div>`;
+}
+function renderDettaglio() {
+  const v = S.visite.find(x => x.id === S.aperta); if (!v) return;
+  const t = tipo(v.tipo);
+  $('#sheetTt').textContent = itData(v.data);
+  const vals = Array.isArray(v.valori) ? v.valori : [];
+  const todo = Array.isArray(v.daFare) ? v.daFare : [];
+  const all = Array.isArray(v.allegati) ? v.allegati : [];
+  let tab = '';
+  if (vals.length) {
+    tab = `<div class="card"><div class="between"><h3>Valori</h3>${fuori(v).length ? `<span class="flag h">${fuori(v).length} fuori range</span>` : '<span class="flag ia">tutti nella norma</span>'}</div>
+      <div class="tscroll"><table><thead><tr><th>Esame</th><th>Valore</th><th>Riferimento</th><th>Prima</th></tr></thead><tbody>
+      ${vals.map(x => {
+        const pr = precedente(v, x.chiave); const bad = x.flag === 'H' || x.flag === 'L';
+        let prima = '—';
+        if (pr) { const a = num(x.valore), b = num(pr.x.valore); const ar = a > b ? '<span class="up">▲</span>' : a < b ? '<span class="down">▼</span>' : '='; prima = `${ar} ${esc(pr.x.valore)} <small>(${esc(itData(pr.p.data).slice(3))})</small>`; }
+        return `<tr class="${bad ? 'fuori' : ''}"><td>${esc(x.nome)}</td><td class="v">${esc(x.valore)} <small>${esc(x.um || '')}</small> ${bad ? `<span class="flag ${x.flag === 'H' ? 'h' : 'l'}">${x.flag === 'H' ? 'alto' : 'basso'}</span>` : ''}</td><td class="r">${esc(x.rif || '')}</td><td class="p">${prima}</td></tr>`;
+      }).join('')}</tbody></table></div></div>`;
+  }
+  const sp = v.spiegazione;
+  $('#dettaglio').innerHTML = `
+    <div class="dhead t-${t.k}">
+      <span class="chip">${esc(t.nome)}</span>
+      <h2 id="dTitolo">${esc(v.titolo || t.nome)}</h2>
+      <dl class="info">
+        <dt>Data</dt><dd>${esc(dataLunga(v.data))}</dd>
+        ${v.struttura ? `<dt>Struttura</dt><dd>${esc(v.struttura)}</dd>` : ''}
+        ${v.medico ? `<dt>Medico</dt><dd>${esc(v.medico)}</dd>` : ''}
+        ${v.motivo ? `<dt>Motivo</dt><dd>${esc(v.motivo)}</dd>` : ''}
+      </dl>
+    </div>
+    ${todo.length ? `<div class="card"><h3>Prossimi passi</h3><div class="todo-list">${todo.map((x, i) => `<label class="todo ${x.fatto ? 'done' : ''}"><input type="checkbox" data-v="${esc(v.id)}" data-i="${i}" ${x.fatto ? 'checked' : ''} aria-label="Fatto"><span class="tx"><span>${esc(x.testo)}</span>${x.entro ? `<span class="scad">Entro il ${esc(itData(x.entro))}</span>` : ''}${x.fatto && x.fattoIl ? `<span class="mu">Fatto il ${esc(itData(x.fattoIl))}</span>` : ''}</span></label>`).join('')}</div></div>` : ''}
+    ${v.referto || (v.consigli || []).length ? `<div class="card"><h3>${v.specialistaSpiega ? 'Cosa dice lo specialista' : 'Cosa dice il referto'}</h3>
+      ${v.referto ? `<p class="testo">${esc(v.referto)}</p>` : ''}
+      ${(v.consigli || []).length ? `<div class="flab">Indicazioni</div>${lista(v.consigli)}` : ''}</div>` : ''}
+    ${tab}
+    ${bloccoSpieg(sp, v.specialistaSpiega)}
+    <div class="row">
+      <button class="btn sec" type="button" id="btnSpiega">${sp && sp.sintesi ? 'Rigenera spiegazione IA' : 'Spiegamelo in parole semplici'}</button>
+    </div>
+    <div class="op" id="opSpiega" hidden></div>
+    <div class="card">
+      <div class="between"><h3>Documenti originali</h3><span class="mu">${all.length}</span></div>
+      <div class="files">${all.length ? all.map((a, i) => `<div class="file"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="nm">${esc(a.nome)}</span><span class="sz">${a.size ? kb(a.size) : ''}</span>
+        <button class="btn sec sm" type="button" data-doc="${i}">Apri</button></div>`).join('') : '<p class="mu">Nessun documento allegato.</p>'}</div>
+      <div class="row">
+        <label class="btn ghost sm" for="inAllega" id="lblAllega" ${S.assets ? '' : 'hidden'}>Allega un documento</label>
+        <button class="btn ghost sm" type="button" id="btnRimuoviDoc" ${all.length && S.assets ? '' : 'hidden'}>Rimuovi un documento…</button>
+      </div>
+      <input class="vh" type="file" id="inAllega" accept="application/pdf,image/*" multiple>
+      <div class="files" id="rimuoviBox" hidden></div>
+      <div class="op" id="opAllega" hidden></div>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" id="btnChiediQui">Chiedi all'IA su questo esame</button>
+      <button class="btn ghost" type="button" id="btnModifica">Modifica</button>
+    </div>
+    <button class="btn ghost sm" type="button" id="btnElimina" style="color:var(--crit)">Elimina esame…</button>
+    <div id="eliminaBox" hidden class="note-box err"></div>`;
+  wireDettaglio(v);
+}
+
+function wireDettaglio(v) {
+  const D = $('#dettaglio');
+  $$('[data-doc]', D).forEach(b => b.addEventListener('click', () => apriDoc(v, Number(b.dataset.doc))));
+  $('#btnChiediQui').addEventListener('click', () => { S.focusId = v.id; chiudiDettaglio(); vai('chiedi'); renderFocus(); $('#txtDomanda').value = 'Spiegami questo esame e cosa devo fare adesso.'; $('#txtDomanda').focus(); });
+  $('#btnModifica').addEventListener('click', () => { chiudiDettaglio(); apriEditor(v); });
+  $('#btnSpiega').addEventListener('click', () => spiega(v));
+  $('#inAllega').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) allega(v, f); });
+  $('#btnRimuoviDoc').addEventListener('click', () => {
+    const box = $('#rimuoviBox'); box.hidden = !box.hidden;
+    box.innerHTML = '<p class="mu">Tocca il documento da eliminare per sempre (non si potrà recuperare).</p>' + (v.allegati || []).map((a, i) => `<button type="button" class="btn danger sm" data-rm="${i}">Elimina «${esc(a.nome)}»</button>`).join('');
+    $$('[data-rm]', box).forEach(b => b.addEventListener('click', () => rimuoviDoc(v, Number(b.dataset.rm))));
+  });
+  $('#btnElimina').addEventListener('click', () => {
+    const box = $('#eliminaBox'); box.hidden = false;
+    const n = (v.allegati || []).length;
+    box.innerHTML = `Eliminare «${esc(v.titolo)}»${n ? ` e i suoi ${n} documenti originali` : ''}? Non si potrà recuperare. <div class="row" style="margin-top:8px"><button type="button" class="btn danger sm" id="btnElSi">Sì, elimina</button><button type="button" class="btn ghost sm" id="btnElNo">Annulla</button></div>`;
+    $('#btnElNo').addEventListener('click', () => { box.hidden = true; });
+    $('#btnElSi').addEventListener('click', () => elimina(v));
+  });
+}
+
+async function elimina(v) {
+  const box = $('#eliminaBox');
+  try {
+    if (S.assets) for (const a of (v.allegati || [])) { if (!a.id) continue; try { await S.assets.delete(a.id); } catch (e) { /* il documento resta orfano: nessun dato perso */ } }
+    await col().doc(v.id).delete();
+    pianificaDrive();
+    chiudiDettaglio();
+  } catch (e) { box.textContent = 'Non ho eliminato l\'esame: ' + msgErr(e); }
+}
+
+/* ---------- documenti ---------- */
+function tipoFile(f) {
+  const t = (f.type || '').toLowerCase(), n = (f.name || '').toLowerCase();
+  if (t === 'application/pdf' || n.endsWith('.pdf')) return 'application/pdf';
+  if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(t)) return t;
+  if (/\.(jpe?g)$/.test(n)) return 'image/jpeg';
+  if (n.endsWith('.png')) return 'image/png';
+  return t.startsWith('image/') ? 'converti' : '';
+}
+async function comeJpeg(file, max = 2400, q = 0.88) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+}
+const SOGLIA_FOTO = 700 * 1024; // foto più grandi vengono ridotte (2000 px, JPEG 80%): leggibili, ~5 volte più leggere
+async function carica(file) {
+  if (!S.assets) throw { code: 'no_assets' };
+  let tp = tipoFile(file), blob = file, nome = file.name || 'documento';
+  if (tp === 'converti') { blob = await comeJpeg(file); tp = 'image/jpeg'; nome = nome.replace(/\.[^.]+$/, '') + '.jpg'; }
+  else if (/^image\/(jpeg|png|webp)$/.test(tp) && file.size > SOGLIA_FOTO) { const j = await comeJpeg(file, 2000, 0.8).catch(() => null); if (j && j.size < file.size) { blob = j; tp = 'image/jpeg'; nome = nome.replace(/\.[^.]+$/, '') + '.jpg'; } }
+  if (!tp) throw { code: 'unsupported_type' };
+  const r = await S.assets.upload(blob, { type: tp, nome });
+  return { id: r.id, nome, tipo: tp, size: r.sizeBytes || blob.size, caricato: new Date().toISOString() };
+}
+async function allega(v, files) {
+  const op = Op($('#opAllega'));
+  op.start('Archiviazione documenti');
+  try {
+    const nuovi = [];
+    for (let i = 0; i < files.length; i++) { op.set(10 + 80 * i / files.length, `Carico ${files[i].name}…`); nuovi.push(await carica(files[i])); }
+    await col().doc(v.id).update({ allegati: (v.allegati || []).concat(nuovi), aggiornato: new Date().toISOString() });
+    op.ok(`${nuovi.length} ${nuovi.length === 1 ? 'documento archiviato' : 'documenti archiviati'}`);
+  } catch (e) { op.err(msgErr(e)); }
+}
+async function rimuoviDoc(v, i) {
+  const a = (v.allegati || [])[i]; if (!a) return;
+  try {
+    await col().doc(v.id).update({ allegati: v.allegati.filter((_, j) => j !== i), aggiornato: new Date().toISOString() });
+    if (S.assets && a.id) await S.assets.delete(a.id).catch(() => null);
+  } catch (e) { bannerErr('Non ho rimosso il documento: ' + msgErr(e)); }
+}
+
+let pPdf = null;
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej({ code: 'pdfjs' }); document.head.appendChild(s); }); }
+function getPdfjs() {
+  return (pPdf ??= (async () => {
+    await loadScript(PDFJS + 'pdf.worker.min.js');
+    await loadScript(PDFJS + 'pdf.min.js');
+    const L = window.pdfjsLib; if (!L) throw { code: 'pdfjs' };
+    L.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+    return L;
+  })().catch(e => { pPdf = null; throw e; }));
+}
+async function apriPdf(data) {
+  const L = await getPdfjs();
+  try { return await L.getDocument({ data, isEvalSupported: false }).promise; }
+  catch (e) { throw { code: 'pdf' }; }
+}
+// documenti originali: file nel tuo Google Drive (cache locale per l'uso offline)
+async function blobDi(a) {
+  if (!a || !a.id) throw { code: 'fetch' };
+  return await window.CS.blob(a.id);
+}
+
+async function apriDoc(v, i) {
+  const a = (v.allegati || [])[i]; if (!a) return;
+  if (!a.id && !a.path) { S.viewer = null; $('#viewerTt').textContent = a.nome; opViewer.hide(); $('#viewerPages').innerHTML = `<div class="note-box warn" style="margin-top:12px">Questo originale non è archiviato nell'app: si trova sul PC in <b>Documenti\\HD\\${esc(a.pc || 'ESAMI')}</b>.${(a.pcCandidati || []).length ? ' File possibili: ' + a.pcCandidati.map(esc).join(' · ') : ''}</div>`; $('#viewer').hidden = false; return; }
+  S.viewer = { a, z: 1 };
+  $('#viewerTt').textContent = a.nome;
+  const P = $('#viewerPages'); P.innerHTML = ''; P.style.setProperty('--z', 1);
+  $('#viewer').hidden = false; $('#viewer').scrollTop = 0;
+  if (a.tipo && a.tipo.startsWith('image/')) {
+    opViewer.start('Apertura foto');
+    try { const u = URL.createObjectURL(await blobDi(a)); P.innerHTML = `<img class="pg" src="${u}" alt="${esc(a.nome)}">`; opViewer.hide(); }
+    catch (e) { opViewer.err(msgErr(e)); }
+    return;
+  }
+  if (a.tipo && a.tipo.startsWith('text/')) {
+    opViewer.start('Apertura documento');
+    try { const t = await (await blobDi(a)).text(); P.innerHTML = `<pre class="testo-doc">${esc(t)}</pre>`; opViewer.hide(); }
+    catch (e) { opViewer.err(msgErr(e)); }
+    return;
+  }
+  opViewer.start('Apertura documento');
+  try {
+    opViewer.set(15, 'Scarico il documento archiviato…');
+    const buf = await (await blobDi(a)).arrayBuffer();
+    opViewer.set(40, 'Preparo il lettore PDF…');
+    const pdf = await apriPdf(new Uint8Array(buf));
+    const larg = Math.min(P.clientWidth || 600, 900) * Math.min(window.devicePixelRatio || 1, 2) * 1.6;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      if (!S.viewer || S.viewer.a !== a) return;
+      opViewer.set(40 + 58 * p / pdf.numPages, `Pagina ${p} di ${pdf.numPages}…`);
+      const pg = await pdf.getPage(p);
+      const vp0 = pg.getViewport({ scale: 1 });
+      const vp = pg.getViewport({ scale: larg / vp0.width });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      c.setAttribute('aria-label', `Pagina ${p}`);
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      P.appendChild(c);
+    }
+    opViewer.ok(`${pdf.numPages} ${pdf.numPages === 1 ? 'pagina' : 'pagine'}`);
+    setTimeout(() => opViewer.hide(), 2500);
+  } catch (e) { opViewer.err(msgErr(e)); }
+}
+async function scarica(a) {
+  try {
+    if (!S.downloads) throw { code: 'no_dl' };
+    const b = await blobDi(a);
+    await S.downloads.save({ filename: a.nome, data: b });
+  } catch (e) { opViewer.start('Download'); opViewer.err(msgErr(e)); }
+}
+
+/* ---------- lettura con IA ---------- */
+function contesto(max = 5000) {
+  const p = S.profilo || {};
+  const r = [];
+  if (p.patologie) r.push('Patologie e interventi: ' + p.patologie);
+  if (p.terapie) r.push('Terapie: ' + p.terapie);
+  if (p.allergie) r.push('Allergie: ' + p.allergie);
+  if (p.dati) r.push('Dati: ' + p.dati);
+  r.push('Esami in cartella:');
+  S.visite.slice().sort(ordina).forEach(v => r.push(`- ${v.data} · ${tipo(v.tipo).nome} · ${v.titolo}: ${(v.referto || '').slice(0, 180)}`));
+  return r.join('\n').slice(0, max);
+}
+function promptLettura(testo) {
+  return `Sei l'assistente della "Cartella Salute" ${chi()}. Ti passo un documento sanitario (referto, analisi, prescrizione, piano terapeutico o prenotazione).
+${testo ? 'TESTO ESTRATTO DAL DOCUMENTO:\n"""\n' + testo + '\n"""\n' : ''}${testo ? 'Se ci sono anche immagini, sono pagine scansionate dello stesso documento.' : 'Il documento è nelle immagini allegate (pagine scansionate o foto): leggi con attenzione, anche le parti scritte a mano.'}
+
+COMPITI
+1. Estrai i dati in modo FEDELE, senza inventare. Se un dato manca usa "".
+2. "tipo": uno tra analisi (laboratorio: sangue, urine, PSA, ormoni), ortopedia, neurologia (anche elettromiografia), radiologia (RX, ecografie, TAC, RM), dolore (terapia del dolore, infiltrazioni, cannabis terapeutica), cardiologia, pneumologia (anche apnee nel sonno), otorino, urologia, altro.
+3. "data": data dell'esame o del prelievo, formato AAAA-MM-GG.
+4. "valori": per esami di laboratorio o misure, elenca TUTTI i valori: nome, valore come scritto (virgola decimale), um, rif (intervallo di riferimento come scritto), flag "H" se sopra il riferimento o segnato con * o H, "L" se sotto, altrimenti "". "chiave": usa uno di questi codici se corrisponde: ${CHIAVI}; altrimenti il nome in snake_case minuscolo.
+5. "referto": riassunto fedele di motivo, esame obiettivo e conclusioni, in italiano chiaro, al massimo 900 caratteri.
+6. "consigli": indicazioni scritte dal medico (terapie, controlli, esami richiesti), una per voce.
+7. "specialistaSpiega": true se il documento contiene conclusioni dello specialista che spiegano il quadro; false se è solo un elenco di valori, una prescrizione o un referto senza commento.
+8. "spiegazione": spiega TU in parole semplici cosa potrebbe significare per il paziente: "sintesi" (3-5 frasi), "pro" (aspetti positivi o rassicuranti), "contro" (aspetti critici o da tenere d'occhio), "consigli" (pratici e utili). Usa "potrebbe", non fare diagnosi certe, non cambiare terapie; collega il documento agli altri esami del contesto quando è utile; indica quando sentire il medico.
+9. "daFare": azioni future (esami richiesti, controlli, scadenze, rinnovi) con "entro" AAAA-MM-GG se deducibile, altrimenti "".
+10. "titolo": breve, es. "Visita otorino" o "Analisi del sangue e urine".
+11. "distretto": la parte del corpo principale, uno tra: ${Object.keys(DISTRETTI).join(', ')} (per analisi del sangue generiche usa "generale").
+
+CONTESTO DEL PAZIENTE
+${contesto()}
+
+Oggi è ${oggi()}.
+Rispondi SOLO con un oggetto JSON, senza altro testo:
+{"data":"2026-10-22","tipo":"analisi","distretto":"generale","titolo":"","struttura":"","medico":"","motivo":"","referto":"","consigli":[""],"specialistaSpiega":false,"valori":[{"nome":"Colesterolo totale","chiave":"colesterolo_totale","valore":"230","um":"mg/dL","rif":"0 - 200","flag":"H"}],"spiegazione":{"sintesi":"","pro":[""],"contro":[""],"consigli":[""]},"daFare":[{"testo":"","entro":""}],"nota":""}`;
+}
+
+async function preparaDocumenti(files, op, maxImg) {
+  // testo dai PDF; per le pagine scansionate (senza testo) prepara immagini JPEG
+  let testo = '', imgs = [];
+  for (const f of files) {
+    const tp = tipoFile(f);
+    if (tp === 'application/pdf') {
+      op.set(12, `Leggo ${f.name}…`);
+      const pdf = await apriPdf(new Uint8Array(await f.arrayBuffer()));
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const pg = await pdf.getPage(p);
+        const tc = await pg.getTextContent();
+        const t = tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').trim();
+        if (t.length > 120) testo += `\n--- ${f.name}, pagina ${p} ---\n${t}`;
+        else if (imgs.length < maxImg) {
+          op.set(20, `Pagina ${p} di ${f.name} è una scansione: la preparo per l'IA…`);
+          const vp0 = pg.getViewport({ scale: 1 });
+          const vp = pg.getViewport({ scale: 1600 / Math.max(vp0.width, vp0.height) });
+          const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+          imgs.push(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)));
+        }
+      }
+    } else if (tp && imgs.length < maxImg) {
+      imgs.push(await comeJpeg(f, 1600, 0.85));
+    }
+  }
+  return { testo: testo.slice(0, 120000), imgs };
+}
+
+let ctlLettura = null;
+async function leggiConIA() {
+  const B = S.bozza; if (!B || !B.files.length) return;
+  $('#modulo').hidden = true; $('#rowLeggi').hidden = true;
+  setPasso(1, '<b>ATTENDI:</b> L’IA sta leggendo il documento. Può volerci un minuto.');
+  opLettura.start('Lettura del referto con l\'IA');
+  try {
+    const sample = await getSample();
+    if (!sample) throw { code: 'no_sample' };
+    const lim = await sample.limits().catch(() => null);
+    const maxImg = lim && lim.images ? Math.min(lim.images.maxCount || 5, 8) : 0;
+    const { testo, imgs } = await preparaDocumenti(B.files, opLettura, maxImg);
+    if (!testo && !imgs.length) throw { code: lim && lim.images ? 'nulla' : 'images_unavailable', message: 'nessun testo leggibile' };
+    opLettura.set(30, 'L’IA sta leggendo e spiegando il documento…'); opLettura.creep(94);
+    ctlLettura = new AbortController();
+    const opts = { signal: ctlLettura.signal, modelTier: 'default' };
+    if (imgs.length) opts.images = imgs;
+    const r = await sample.json(promptLettura(testo), opts);
+    if (!r || typeof r !== 'object') throw { code: 'invalid_json' };
+    riempiModulo(normalizzaLettura(r), r.nota ? String(r.nota) : 'Controlla i dati con il documento originale prima di salvare.');
+    opLettura.ok(`letto: ${tipo(r.tipo).nome}${Array.isArray(r.valori) && r.valori.length ? ', ' + r.valori.length + ' valori' : ''}`);
+  } catch (e) {
+    opLettura.err(msgErr(e));
+    riempiModulo(Object.assign(vuota(), { data: dataDaNome(B.files) }), 'Compila i campi leggendo il documento: i file verranno comunque archiviati.');
+  } finally { ctlLettura = null; }
+}
+function dataDaNome(files) {
+  for (const f of files) { const m = (f.name || '').match(/(20\d\d)[-_.](\d\d)[-_.](\d\d)/) || (f.name || '').match(/(\d\d)[-_.](\d\d)[-_.](20\d\d)/); if (m) return m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2]}-${m[1]}`; }
+  return oggi();
+}
+function vuota() { return { data: oggi(), tipo: 'altro', titolo: '', struttura: '', medico: '', motivo: '', referto: '', consigli: [], specialistaSpiega: false, valori: [], spiegazione: null, daFare: [] }; }
+function normalizzaLettura(r) {
+  const s = x => (x == null ? '' : String(x)).trim();
+  const arr = x => (Array.isArray(x) ? x : []).map(s).filter(Boolean);
+  const v = vuota();
+  v.data = /^\d{4}-\d{2}-\d{2}$/.test(s(r.data)) ? s(r.data) : dataDaNome(S.bozza ? S.bozza.files : []);
+  v.tipo = TIPO[s(r.tipo)] ? s(r.tipo) : 'altro';
+  v.distretto = DISTRETTI[s(r.distretto)] ? s(r.distretto) : '';
+  v.titolo = s(r.titolo).slice(0, 120); v.struttura = s(r.struttura); v.medico = s(r.medico); v.motivo = s(r.motivo);
+  v.referto = s(r.referto); v.consigli = arr(r.consigli); v.specialistaSpiega = !!r.specialistaSpiega;
+  v.valori = (Array.isArray(r.valori) ? r.valori : []).filter(x => x && s(x.nome)).map(x => ({ nome: s(x.nome), chiave: s(x.chiave).toLowerCase().replace(/[^a-z0-9_]/g, '_'), valore: s(x.valore), um: s(x.um), rif: s(x.rif), flag: ['H', 'L'].includes(s(x.flag).toUpperCase()) ? s(x.flag).toUpperCase() : '' }));
+  const sp = r.spiegazione || {};
+  v.spiegazione = s(sp.sintesi) ? { sintesi: s(sp.sintesi), pro: arr(sp.pro), contro: arr(sp.contro), consigli: arr(sp.consigli), fonte: 'ia', creata: new Date().toISOString() } : null;
+  v.daFare = (Array.isArray(r.daFare) ? r.daFare : []).filter(x => x && s(x.testo)).map(x => ({ testo: s(x.testo), entro: /^\d{4}-\d{2}-\d{2}$/.test(s(x.entro)) ? s(x.entro) : '', fatto: false }));
+  return v;
+}
+
+/* ---------- editor ---------- */
+const passi = $$('#passi span');
+function setPasso(n, txt) { passi.forEach((p, i) => { p.className = i + 1 < n ? 'done' : i + 1 === n ? 'on' : ''; }); $('#next').innerHTML = txt; }
+function renderBozzaFiles() {
+  const B = S.bozza; const box = $('#bozzaFiles');
+  const esistenti = (B && B.esistente && B.esistente.allegati) || [];
+  box.innerHTML = esistenti.map(a => `<div class="file"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span class="nm">${esc(a.nome)}</span><span class="sz">archiviato</span></div>`).join('')
+    + (B ? B.files : []).map((f, i) => `<div class="file"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/></svg><span class="nm">${esc(f.name)}</span><span class="sz">${kb(f.size)}</span><button type="button" class="btn ghost sm" data-togli="${i}" aria-label="Togli ${esc(f.name)}">Togli</button></div>`).join('');
+  $$('[data-togli]', box).forEach(b => b.addEventListener('click', () => { S.bozza.files.splice(Number(b.dataset.togli), 1); renderBozzaFiles(); if (!S.bozza.files.length && !S.bozza.esistente && $('#modulo').hidden) annullaBozza(); }));
+}
+function nuovaBozza(files) {
+  opSalva.hide();
+  if (!S.bozza || S.bozza.salvato) S.bozza = { files: [], esistente: null };
+  S.bozza.files.push(...files);
+  $('#flusso').hidden = false; $('#addTitolo').textContent = S.bozza.esistente ? 'Modifica esame' : 'Aggiungi un esame';
+  renderBozzaFiles();
+}
+function annullaBozza() {
+  if (ctlLettura) ctlLettura.abort();
+  S.bozza = null; S.valori = [];
+  $('#flusso').hidden = true; $('#modulo').hidden = true; $('#rowLeggi').hidden = true; opLettura.hide();
+  $('#addTitolo').textContent = 'Aggiungi un esame';
+  $('#next').innerHTML = '<b>PROSSIMO PASSO:</b> carica il PDF o la foto del referto: l\'IA lo legge e compila la scheda.';
+}
+function riempiModulo(v, avviso) {
+  $('#modulo').hidden = false; $('#rowLeggi').hidden = !!(S.bozza && S.bozza.esistente) || !(S.bozza && S.bozza.files.length);
+  $('#btnLeggi').textContent = 'Rileggi con l\'IA';
+  $('#fData').value = v.data || oggi();
+  $('#fTipo').value = TIPO[v.tipo] ? v.tipo : 'altro';
+  $('#fDistretto').value = DISTRETTI[v.distretto] ? v.distretto : '';
+  $('#fTitolo').value = v.titolo || ''; $('#fStruttura').value = v.struttura || ''; $('#fMedico').value = v.medico || ''; $('#fMotivo').value = v.motivo || '';
+  $('#fReferto').value = v.referto || ''; $('#fConsigli').value = (v.consigli || []).join('\n');
+  $('#fSpecSpiega').checked = !!v.specialistaSpiega;
+  const sp = v.spiegazione || {};
+  $('#fSintesi').value = sp.sintesi || ''; $('#fPro').value = (sp.pro || []).join('\n'); $('#fContro').value = (sp.contro || []).join('\n'); $('#fCons').value = (sp.consigli || []).join('\n');
+  S.bozza.spCreata = sp.creata || null;
+  $('#fTodo').value = (v.daFare || []).filter(t => !t.fatto).map(t => t.testo + (t.entro ? ' ; ' + t.entro : '')).join('\n');
+  S.bozza.todoFatti = (v.daFare || []).filter(t => t.fatto);
+  S.valori = (v.valori || []).map(x => Object.assign({}, x));
+  renderValori();
+  const a = $('#avvisoLettura'); a.hidden = !avviso; a.textContent = avviso || '';
+  $('#erroriModulo').hidden = true;
+  setPasso(2, '<b>PROSSIMO PASSO:</b> controlla i dati con il documento e premi «Salva nella cartella».');
+}
+function renderValori() {
+  $('#valori').innerHTML = S.valori.length ? S.valori.map((x, i) => `<div class="vrow" data-i="${i}">
+    <input class="nm" data-k="nome" value="${esc(x.nome)}" placeholder="Nome (es. Glucosio)" aria-label="Nome del valore">
+    <input data-k="valore" value="${esc(x.valore)}" placeholder="Valore" aria-label="Valore" inputmode="decimal">
+    <input data-k="um" value="${esc(x.um)}" placeholder="Unità" aria-label="Unità">
+    <select data-k="flag" aria-label="Fuori range"><option value="" ${!x.flag ? 'selected' : ''}>nella norma</option><option value="H" ${x.flag === 'H' ? 'selected' : ''}>alto</option><option value="L" ${x.flag === 'L' ? 'selected' : ''}>basso</option></select>
+    <input data-k="rif" value="${esc(x.rif)}" placeholder="Riferimento" aria-label="Riferimento" style="grid-column:2/-1">
+    <button type="button" class="rm" data-rmv="${i}">Togli valore</button></div>`).join('') : '<p class="mu">Nessun valore. Per le analisi l\'IA li compila da sola.</p>';
+}
+function apriEditor(v) {
+  vai('aggiungi');
+  S.bozza = { files: [], esistente: v };
+  $('#flusso').hidden = false; $('#addTitolo').textContent = 'Modifica esame';
+  renderBozzaFiles();
+  riempiModulo(v, '');
+  setPasso(2, '<b>MODIFICA:</b> cambia i campi e premi «Salva nella cartella». Puoi anche aggiungere file.');
+}
+function leggiModulo() {
+  const err = [];
+  const data = $('#fData').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) err.push('Inserisci la data dell\'esame.');
+  const titolo = $('#fTitolo').value.trim() || tipo($('#fTipo').value).nome;
+  const sint = $('#fSintesi').value.trim();
+  const v = {
+    data, tipo: $('#fTipo').value, distretto: $('#fDistretto').value, titolo, struttura: $('#fStruttura').value.trim(), medico: $('#fMedico').value.trim(), motivo: $('#fMotivo').value.trim(),
+    referto: $('#fReferto').value.trim(), consigli: righe($('#fConsigli').value), specialistaSpiega: $('#fSpecSpiega').checked,
+    valori: S.valori.filter(x => (x.nome || '').trim()).map(x => ({ nome: x.nome.trim(), chiave: (x.chiave || x.nome.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_')).replace(/^_|_$/g, ''), valore: (x.valore || '').trim(), um: (x.um || '').trim(), rif: (x.rif || '').trim(), flag: x.flag || '' })),
+    spiegazione: sint ? { sintesi: sint, pro: righe($('#fPro').value), contro: righe($('#fContro').value), consigli: righe($('#fCons').value), fonte: 'ia', creata: S.bozza.spCreata || new Date().toISOString() } : null,
+    daFare: (S.bozza.todoFatti || []).concat(righe($('#fTodo').value).map(l => { const m = l.match(/^(.*?)\s*;\s*(\d{4}-\d{2}-\d{2})\s*$/); return m ? { testo: m[1], entro: m[2], fatto: false } : { testo: l, entro: '', fatto: false }; }))
+  };
+  return { v, err };
+}
+async function salva() {
+  const B = S.bozza; if (!B) return;
+  const { v, err } = leggiModulo();
+  const box = $('#erroriModulo');
+  if (err.length) { box.hidden = false; box.textContent = err.join(' '); return; }
+  box.hidden = true;
+  $('#btnSalva').disabled = true;
+  opSalva.start(B.esistente ? 'Aggiornamento esame' : 'Salvataggio esame');
+  try {
+    if (S.mode !== 'cloud') throw { code: 'attesa' };
+    const nuovi = [];
+    for (let i = 0; i < B.files.length; i++) { opSalva.set(10 + 60 * i / B.files.length, `Archivio l'originale ${B.files[i].name}…`); nuovi.push(await carica(B.files[i])); }
+    opSalva.set(80, 'Scrivo la scheda nella cartella…');
+    const now = new Date().toISOString();
+    if (B.esistente) {
+      await col().doc(B.esistente.id).update(Object.assign(v, { allegati: (B.esistente.allegati || []).concat(nuovi), aggiornato: now }));
+    } else {
+      const id = nuovoId();
+      await col().doc(id).set(Object.assign(v, { allegati: nuovi, creato: now, aggiornato: now, ver: VER }));
+      B.nuovoId = id;
+    }
+    pianificaDrive();
+    aggiornaUsage();
+    opSalva.ok(`salvato «${v.titolo}» del ${itData(v.data)}${nuovi.length ? `, ${nuovi.length} ${nuovi.length === 1 ? 'documento archiviato' : 'documenti archiviati'}` : ''}`);
+    const apri = B.esistente ? B.esistente.id : B.nuovoId;
+    B.salvato = true; B.files = [];
+    $('#modulo').hidden = true; $('#rowLeggi').hidden = true; opLettura.hide(); renderBozzaFiles();
+    setPasso(4, `<b>Salvato.</b> <button type="button" class="btn sec sm" id="btnVediSalvato">Apri la scheda</button>`);
+    passi.forEach(p => p.className = 'done');
+    $('#btnVediSalvato').addEventListener('click', () => { annullaBozza(); opSalva.hide(); vai('diario'); apriDettaglio(apri); });
+  } catch (e) { opSalva.err(msgErr(e)); }
+  finally { $('#btnSalva').disabled = false; }
+}
+
+/* ---------- spiegazione IA di un esame salvato ---------- */
+async function spiega(v) {
+  const op = Op($('#opSpiega'));
+  const btn = $('#btnSpiega'); btn.disabled = true;
+  op.start('Spiegazione in parole semplici');
+  try {
+    const sample = await getSample(); if (!sample) throw { code: 'no_sample' };
+    const dati = { data: v.data, tipo: tipo(v.tipo).nome, titolo: v.titolo, struttura: v.struttura, medico: v.medico, motivo: v.motivo, referto: v.referto, indicazioni: v.consigli, valori: v.valori };
+    op.set(20, 'L’IA sta scrivendo la spiegazione…'); op.creep(94);
+    const r = await sample.json(`Sei l'assistente della "Cartella Salute" ${chi()}. Spiega in italiano semplice questo esame: cosa potrebbe significare, pro (aspetti positivi o rassicuranti), contro (aspetti critici o da tenere d'occhio) e consigli utili e pratici. Usa "potrebbe", non fare diagnosi certe, non cambiare terapie, collega l'esame agli altri del contesto quando aiuta, indica quando sentire il medico.
+ESAME: ${JSON.stringify(dati)}
+CONTESTO: ${contesto(4000)}
+Oggi è ${oggi()}.
+Rispondi SOLO con JSON: {"sintesi":"3-5 frasi","pro":["..."],"contro":["..."],"consigli":["..."]}`, { modelTier: 'default', cache: false });
+    if (!r || !r.sintesi) throw { code: 'invalid_json' };
+    const arr = x => (Array.isArray(x) ? x : []).map(String).filter(Boolean);
+    await col().doc(v.id).update({ spiegazione: { sintesi: String(r.sintesi), pro: arr(r.pro), contro: arr(r.contro), consigli: arr(r.consigli), fonte: 'ia', creata: new Date().toISOString() }, aggiornato: new Date().toISOString() });
+    op.ok('spiegazione salvata nella scheda');
+  } catch (e) { op.err(msgErr(e)); btn.disabled = false; }
+}
+
+/* ---------- assistente ---------- */
+function cartellaPerIA() {
+  const p = S.profilo || {};
+  const V = S.visite.slice().sort(ordina).map(v => ({
+    id: v.id, data: v.data, tipo: tipo(v.tipo).nome, distretto: DISTRETTI[v.distretto] || undefined, titolo: v.titolo, struttura: v.struttura, medico: v.medico, motivo: v.motivo,
+    referto: (v.referto || '').slice(0, 700), indicazioni: v.consigli,
+    valori: (v.valori || []).map(x => `${x.nome} ${x.valore} ${x.um || ''}${x.flag ? ' [' + (x.flag === 'H' ? 'alto' : 'basso') + ', rif ' + x.rif + ']' : ''}`),
+    spiegazioneIA: v.spiegazione ? v.spiegazione.sintesi : undefined,
+    daFare: (v.daFare || []).map(t => `${t.fatto ? '[fatto] ' : ''}${t.testo}${t.entro ? ' entro ' + t.entro : ''}`)
+  }));
+  return JSON.stringify({ profilo: p, esami: V }).slice(0, 170000);
+}
+function regole() {
+  const f = S.focusId && S.visite.find(v => v.id === S.focusId);
+  return `Sei l'assistente sanitario personale dentro l'app "Cartella Salute" ${chi()}. Rispondi in italiano semplice e concreto, con frasi brevi ed elenchi puntati quando servono. Usa i dati della cartella qui sotto più conoscenze mediche generali; se un dato non c'è, dillo. Non fare diagnosi certe e non cambiare terapie: spiega, collega gli esami tra loro, suggerisci domande da fare al medico e indica quando è urgente (sintomi gravi: 118).
+Se la domanda riguarda l'uso dell'app, indica la scheda da usare: Diario (cronologia dal più recente, ricerca, filtri per tipologia, prossimi passi da spuntare), Tipologie (categorie e andamento dei valori nel tempo), Aggiungi (carica il PDF o la foto del referto: l'IA lo legge, compila la scheda e spiega; controlli e salvi; l'originale resta archiviato e si apre dalla scheda), Chiedi (questa chat), Altro (profilo sanitario, esportazioni). Se una funzione manca, proponi come aggiungerla e scrivi un breve brief da dare a Claude Code.
+Hai anche i dati delle altre app salute del paziente (Peso Tracker, Pressione Tracker, app della dieta), quando presenti: usali per collegare esami, pressione, peso e alimentazione, citando date e numeri.
+Oggi è ${oggi()}.${f ? `\nLa domanda riguarda in particolare l'esame del ${f.data} "${f.titolo}" (id ${f.id}).` : ''}
+CARTELLA: ${cartellaPerIA()}
+${saluteLetti ? 'ALTRE APP SALUTE:\n' + HUB.contesto(saluteLetti) : 'ALTRE APP SALUTE: dati non ancora letti o non disponibili.'}`;
+}
+function renderFocus() {
+  const f = S.focusId && S.visite.find(v => v.id === S.focusId);
+  $('#focus').hidden = !f;
+  if (f) $('#focusTxt').textContent = `Su: ${itData(f.data)} · ${f.titolo}`;
+}
+function renderChat() {
+  $('#chat').innerHTML = S.chat.map(m => m.role === 'user' ? `<div class="bub me">${esc(m.content)}</div>` : `<div class="bub ai ${m.err ? 'err' : ''}">${fmtTesto(m.content)}</div>`).join('');
+}
+let ctlChat = null;
+async function chiedi(testo) {
+  const q = (testo ?? $('#txtDomanda').value).trim(); if (!q || ctlChat) return;
+  $('#txtDomanda').value = '';
+  S.chat.push({ role: 'user', content: q });
+  const ai = { role: 'assistant', content: '' }; S.chat.push(ai);
+  renderChat();
+  const bub = $('#chat').lastElementChild; bub.textContent = 'Sto pensando…';
+  $('#btnChiedi').disabled = true; $('#btnStop').hidden = false;
+  opChat.start('Risposta dell’IA');
+  ctlChat = new AbortController();
+  try {
+    if (!saluteLetti && HUB) { opChat.set(5, 'Leggo pressione, peso e dieta dalle altre app…'); try { saluteLetti = await HUB.leggi('salute_esami.json'); } catch (e) { saluteLetti = null; } renderCondivisione(); }
+    opChat.set(10, 'L’IA legge la cartella…'); opChat.creep(90);
+    const sample = await getSample(); if (!sample) throw { code: 'no_sample' };
+    const turni = S.chat.slice(0, -1).filter(m => !m.err && m.content).slice(-12).map(m => ({ role: m.role, content: m.content }));
+    while (turni.length && turni[0].role !== 'user') turni.shift();
+    const { text, truncated } = await sample([{ role: 'user', content: regole() }, ...turni], {
+      signal: ctlChat.signal, cache: false,
+      onText: ({ text }) => { ai.content = text; bub.innerHTML = fmtTesto(text); opChat.set(95, 'L’IA sta scrivendo…'); }
+    });
+    ai.content = text + (truncated ? '\n\n(Risposta interrotta per lunghezza: chiedi di continuare.)' : '');
+    renderChat(); opChat.ok('risposta completa');
+    setTimeout(() => opChat.hide(), 2500);
+  } catch (e) {
+    ai.content = (e && e.text ? e.text + '\n\n' : '') + 'Errore: ' + msgErr(e); ai.err = !(e && e.text);
+    renderChat(); opChat.err(msgErr(e));
+  } finally { ctlChat = null; $('#btnChiedi').disabled = false; $('#btnStop').hidden = true; }
+}
+
+/* ---------- profilo ed esportazioni ---------- */
+function renderProfilo() {
+  const p = S.profilo || {};
+  [['pNome', 'nome'], ['pNascita', 'nascita'], ['pPatologie', 'patologie'], ['pTerapie', 'terapie'], ['pAllergie', 'allergie'], ['pMedico', 'medico'], ['pDati', 'dati']].forEach(([id, k]) => { const el = $('#' + id); if (document.activeElement !== el) el.value = p[k] || ''; });
+  if (!$('#sheetInv').hidden) renderIndice();
+}
+async function salvaProfilo() {
+  opProfilo.start('Salvataggio profilo');
+  try {
+    if (!S.db) throw { code: 'attesa' };
+    await S.db.doc('profilo/io').set({ nome: $('#pNome').value.trim(), nascita: $('#pNascita').value, patologie: $('#pPatologie').value.trim(), terapie: $('#pTerapie').value.trim(), allergie: $('#pAllergie').value.trim(), medico: $('#pMedico').value.trim(), dati: $('#pDati').value.trim(), aggiornato: new Date().toISOString() });
+    opProfilo.ok('profilo salvato');
+    pianificaDrive();
+  } catch (e) { opProfilo.err(msgErr(e)); }
+}
+async function esporta(kind) {
+  opEsporta.start(kind === 'json' ? 'Esportazione cartella' : 'Esportazione valori');
+  try {
+    if (!S.downloads) throw { code: 'no_dl' };
+    let data, filename;
+    if (kind === 'json') { data = JSON.stringify({ esportato: new Date().toISOString(), profilo: S.profilo, esami: S.visite.slice().sort(ordina) }, null, 2); filename = `cartella-salute-${oggi()}.json`; }
+    else {
+      const r = ['data;esame;valore;unita;riferimento;fuori_range;struttura'];
+      S.visite.slice().sort(ordina).reverse().forEach(v => (v.valori || []).forEach(x => r.push([v.data, x.nome, x.valore, x.um, x.rif, x.flag, v.struttura].map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(';'))));
+      data = '﻿' + r.join('\r\n'); filename = `valori-analisi-${oggi()}.csv`;
+    }
+    await S.downloads.save({ filename, data });
+    opEsporta.ok(filename);
+  } catch (e) { opEsporta.err(msgErr(e)); }
+}
+function renderInfo() {
+  const nDoc = S.visite.reduce((n, v) => n + (v.allegati || []).length, 0);
+  $('#info').innerHTML = `<dt>Versione</dt><dd>${VER}</dd><dt>Archivio</dt><dd>${S.mode === 'cloud' ? window.CS.descrArchivio() : S.mode === 'assente' ? 'non disponibile in questa vista' : 'collegamento…'}</dd>
+    <dt>Esami</dt><dd>${S.visite.length}</dd><dt>Documenti</dt><dd>${nDoc} originali archiviati</dd><dt>Caricamento</dt><dd>${S.assets ? 'attivo' : 'non disponibile'}</dd><dt>Motore IA</dt><dd>${esc(window.CS.nomeIA())}${window.CS.iaPronta() ? '' : ' (non configurato)'}</dd>`;
+  $('#tiles').querySelectorAll('.tile').forEach(t => { if (t.id !== 'btnMano') t.setAttribute('aria-disabled', S.assets || S.mode !== 'cloud' ? 'false' : 'true'); });
+}
+
+/* ---------- indice per visita invalidità (PDF A4, solo dati della cartella, niente IA) ---------- */
+const INV = { dal: '', filtro: '', sel: new Set(), pdfLib: null };
+const INV_FOOTER = 'Riepilogo generato dall\'app Cartella Salute. Fanno fede i referti originali. Non contiene valutazioni né stime di invalidità.';
+const INV_TIPO = k => (k === 'altro' ? 'Altre visite' : tipo(k).breve);
+const RX_NOME_MANCANTE = /\(?\s*(nome da aggiungere|nome mancante|senza nome|nome\s*\?+)\s*\)?|\?\?/i;
+
+function invDefaultDal() {
+  const v = S.visite.filter(x => x.tipo === 'altro' && /invalidit/i.test(x.titolo || '')).sort(ordina)[0];
+  return v ? v.data : '';
+}
+function invPreseleziona() { INV.sel = new Set(INV.dal ? S.visite.filter(v => v.data >= INV.dal).map(v => v.id) : []); }
+function invVisibili() { return S.visite.slice().sort(ordina).filter(v => !INV.filtro || v.tipo === INV.filtro); }
+
+/* originale: 'si' archiviato, 'verifica' scritto a mano o trascritto da scansione, 'no' mancante */
+function invOriginale(v) {
+  const al = (Array.isArray(v.allegati) ? v.allegati : []).filter(Boolean);
+  if (!al.length) return 'no';
+  const t = `${v.referto || ''} ${v.struttura || ''}`;
+  if (/scritto a mano|trascri(tt|zion)|scansionat/i.test(t)) return 'verifica';
+  if (al.every(a => /text\/plain/i.test(a.tipo || '') || /\.txt$/i.test(a.nome || ''))) return 'verifica';
+  return 'si';
+}
+const INV_ORIG = { si: 'Sì', verifica: 'Sì (da verificare)', no: 'No – originale non disponibile' };
+
+/* conclusione: frase dopo «Conclusioni/Diagnosi/Esito:» del referto, altrimenti la prima frase. Testo copiato, mai riscritto. */
+const ABBR = /(?:^|[\s(])(dr|dott|dott\.ssa|ssa|prof|sig|art|n|nr|pag|ecc|vs|ca|es|rif|fig|tel|d\.l|l|s\.p\.a|spa|cpr|ml|mg)$/i;
+function primaFrase(s) {
+  const re = /[.!?](?=\s|$)/g; let m;
+  while ((m = re.exec(s))) {
+    const prima = s.slice(0, m.index), dopo = s.slice(m.index + 1).trimStart();
+    if (m[0] === '.' && ABBR.test(prima)) continue;
+    if (dopo && /^[a-zà-ù0-9]/.test(dopo)) continue;
+    return s.slice(0, m.index + 1).trim();
+  }
+  return s.trim();
+}
+function invConclusione(v) {
+  const r = String(v.referto || '').replace(/\s+/g, ' ').trim();
+  if (!r) return '';
+  const m = r.match(/\b(conclusion[ei]|diagnosi|esito)\s*:\s*(.+)$/i);
+  return primaFrase(m ? m[2] : r);
+}
+
+function invFarmaci(p) {
+  return String(p.terapie || '')
+    .split(/;|\n|\.\s+(?=in passato)/i)
+    .map(x => x.trim().replace(/\.$/, ''))
+    .filter(x => x && !/^in passato/i.test(x))
+    .map(x => {
+      const manca = RX_NOME_MANCANTE.test(x);
+      const testo = x.replace(RX_NOME_MANCANTE, '').replace(/\s{2,}/g, ' ').trim();
+      return { manca, testo: testo.charAt(0).toUpperCase() + testo.slice(1) };
+    });
+}
+
+function apriIndice() {
+  INV.dal = invDefaultDal(); INV.filtro = ''; invPreseleziona();
+  $('#invDal').value = INV.dal;
+  $('#invDalNota').textContent = INV.dal
+    ? `Proposta: data dell'ultima voce «Altre visite» con «Invalidità» nel titolo (${itData(INV.dal)}). Cambiandola si rifà la spunta automatica; poi puoi spuntare o togliere liberamente.`
+    : 'Nessuna voce «Altre visite» con «Invalidità» nel titolo: scegli tu la data di partenza.';
+  opIndice.hide();
+  renderIndice();
+  $('#sheetInv').hidden = false; $('#sheetInv').scrollTop = 0; document.body.style.overflow = 'hidden';
+}
+function chiudiIndice() { $('#sheetInv').hidden = true; document.body.style.overflow = ''; }
+
+function renderIndice() {
+  const ids = new Set(S.visite.map(v => v.id));
+  [...INV.sel].forEach(id => { if (!ids.has(id)) INV.sel.delete(id); });
+  const cont = {}; S.visite.forEach(v => { cont[v.tipo] = (cont[v.tipo] || 0) + 1; });
+  const b = [`<button type="button" data-t="" aria-pressed="${!INV.filtro}">Tutte ${S.visite.length}</button>`];
+  TIPI.forEach(t => { if (cont[t.k]) b.push(`<button type="button" data-t="${t.k}" aria-pressed="${INV.filtro === t.k}">${esc(INV_TIPO(t.k))} ${cont[t.k]}</button>`); });
+  $('#invFiltri').innerHTML = b.join('');
+  const vis = invVisibili();
+  $('#invLista').innerHTML = vis.length ? vis.map(v => {
+    const o = invOriginale(v), on = INV.sel.has(v.id);
+    return `<li><label class="inv-item${on ? ' on' : ''}"><input type="checkbox" data-id="${esc(v.id)}" ${on ? 'checked' : ''}>
+      <span style="min-width:0"><span class="t">${esc(v.titolo || '(senza titolo)')}</span>
+      <span class="s" style="display:block">${esc(itData(v.data))} · ${esc(v.struttura || 'struttura non indicata')}</span>
+      <span class="tags"><span class="chip">${esc(INV_TIPO(v.tipo))}</span>${o === 'no' ? '<span class="inv-no">originale non disponibile</span>' : o === 'verifica' ? '<span class="inv-ver">originale da verificare</span>' : ''}</span></span></label></li>`;
+  }).join('') : '<li class="mu">Nessun documento in questa tipologia.</li>';
+  const n = INV.sel.size;
+  $('#invConta').textContent = `${n} di ${S.visite.length} documenti spuntati`;
+  $('#btnGeneraPdf').disabled = !n;
+  $('#btnGeneraPdf').textContent = n ? `Genera PDF (${n} documenti)` : 'Genera PDF';
+  // avvisi su ciò che finirà nel PDF
+  const p = S.profilo || {}, av = [];
+  if (!p.nome || !p.nascita) av.push('Nome e cognome o data di nascita mancanti: completali in Altro › Il mio profilo sanitario (nel PDF compare «da completare in Altro»).');
+  const fm = invFarmaci(p).filter(f => f.manca).length;
+  if (fm) av.push(`${fm === 1 ? 'Un farmaco è' : fm + ' farmaci sono'} senza nome nelle «Terapie in corso»: nel PDF sarà evidenziato «NOME MANCANTE: da completare in Altro».`);
+  const sel = S.visite.filter(v => INV.sel.has(v.id));
+  const nNo = sel.filter(v => invOriginale(v) === 'no').length, nVer = sel.filter(v => invOriginale(v) === 'verifica').length;
+  if (nNo) av.push(`${nNo} ${nNo === 1 ? 'documento spuntato non ha' : 'documenti spuntati non hanno'} l'originale archiviato: nel PDF la riga riporta «originale non disponibile».`);
+  if (nVer) av.push(`${nVer} ${nVer === 1 ? 'documento ha' : 'documenti hanno'} un referto scritto a mano o trascritto: nel PDF «Sì (da verificare)».`);
+  $('#invAvvisi').innerHTML = av.map(t => `<p>${esc(t)}</p>`).join('');
+}
+
+/* ----- PDF ----- */
+async function caricaJsPDF() {
+  if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = JSPDF; s.onload = res; s.onerror = () => rej({ code: 'jspdf' }); document.head.appendChild(s); });
+  if (!(window.jspdf && window.jspdf.jsPDF)) throw { code: 'jspdf' };
+  return window.jspdf.jsPDF;
+}
+// i font standard del PDF usano la codifica WinAnsi: sostituisce i pochi caratteri che non ci sono
+const CP1252 = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+function pdfTxt(s) {
+  return String(s ?? '').replace(/[   ]/g, ' ').replace(/[‐‑−]/g, '-').replace(/→/g, '->').replace(/←/g, '<-')
+    .replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/≈/g, '~').replace(/[′]/g, "'").replace(/[″]/g, '"')
+    .replace(/[^\x00-\xff]/g, c => (CP1252.includes(c) ? c : '?'));
+}
+
+function costruisciPdf(jsPDF, fs, paginabile) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+  const W = 210, H = 297, M = 12, CW = W - 2 * M, FOOT = 14, BOTTOM = H - FOOT;
+  const pt2mm = 0.3528, lh = f => f * pt2mm * 1.2;
+  const p = S.profilo || {};
+  let y = M, overflow = false;
+  const font = (st, f, col) => { doc.setFont('helvetica', st); doc.setFontSize(f); doc.setTextColor(...(col || [20, 20, 20])); };
+  const wrap = (t, w) => doc.splitTextToSize(pdfTxt(t), w);
+  const unaRiga = (t, w) => {
+    const ls = wrap(t, w); if (ls.length <= 1) return ls[0] || '';
+    let l = ls[0]; while (l.length > 1 && doc.getTextWidth(l + '…') > w) l = l.slice(0, -1);
+    return l.trimEnd() + '…';
+  };
+  const maxRighe = (t, w, n) => { const ls = wrap(t, w); if (ls.length <= n) return ls; const out = ls.slice(0, n); out[n - 1] = unaRiga(out[n - 1] + ' ' + ls[n], w); return out; };
+  const nuovaPagina = () => { doc.addPage(); y = M; };
+  const titoloSez = t => { font('bold', fs); const w = doc.getTextWidth(t); doc.text(t, M, y); font('normal', fs - 1.5, [100, 100, 100]); doc.text('(dal profilo)', M + w + 1.5, y); y += lh(fs) * 0.95; };
+
+  // intestazione
+  font('bold', fs + 5); doc.text(pdfTxt('Indice dei documenti per visita di invalidità'), M, y + lh(fs + 5) * 0.8); y += lh(fs + 5) + 1.5;
+  const campo = (lab, val, x) => {
+    font('bold', fs); doc.text(pdfTxt(lab), x, y); const wl = doc.getTextWidth(pdfTxt(lab)) + 1.2;
+    if (val) { font('normal', fs); doc.text(pdfTxt(val), x + wl, y); }
+    else { font('bold', fs, [176, 32, 32]); doc.text('da completare in Altro', x + wl, y); }
+  };
+  y += lh(fs) * 0.8;
+  campo('Nome e cognome:', p.nome || '', M); campo('Data di nascita:', p.nascita ? itData(p.nascita) : '', M + CW * 0.6); y += lh(fs);
+  campo('Medico curante:', p.medico || '', M); campo('Generato il:', itData(oggi()), M + CW * 0.6); y += lh(fs);
+  const sel = S.visite.filter(v => INV.sel.has(v.id)).sort(ordina).reverse();
+  font('normal', fs - 1, [90, 90, 90]);
+  doc.text(pdfTxt(`Documenti elencati: ${sel.length}${INV.dal ? ` · scelti a partire dal ${itData(INV.dal)}` : ''} · dal più vecchio al più recente`), M, y); y += 2;
+  doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, W - M, y); y += 4;
+
+  // patologie (max 8 righe)
+  const fsS = Math.max(7.5, fs - 0.5);
+  titoloSez('Patologie principali');
+  font('normal', fsS);
+  const pat = String(p.patologie || '').replace(/\s*\n\s*/g, '; ').trim();
+  if (pat) {
+    let ls = wrap(pat, CW);
+    if (ls.length > 8) { const coda = ' (segue in Altro)'; ls[7] = unaRiga(ls[7] + ' ' + ls[8], CW - doc.getTextWidth(coda)) + coda; ls = ls.slice(0, 8); }
+    ls.forEach(l => { doc.text(l, M, y); y += lh(fsS); });
+  } else { font('bold', fsS, [176, 32, 32]); doc.text('da completare in Altro', M, y); y += lh(fsS); }
+  y += 1.5;
+
+  // farmaci
+  titoloSez('Farmaci attuali');
+  const fa = invFarmaci(p);
+  if (!fa.length) { font('bold', fsS, [176, 32, 32]); doc.text('da completare in Altro', M, y); y += lh(fsS); }
+  fa.forEach(f => {
+    font('normal', fsS); doc.text('•', M + 1, y);
+    const x0 = M + 4;
+    if (f.manca) {
+      const tag = 'NOME MANCANTE: da completare in Altro';
+      font('bold', fsS); const tw = doc.getTextWidth(tag);
+      doc.setFillColor(255, 228, 120); doc.rect(x0 - 0.8, y - lh(fsS) * 0.78, tw + 1.6, lh(fsS) * 1.02, 'F');
+      font('bold', fsS, [160, 20, 20]); doc.text(tag, x0, y);
+      font('normal', fsS); doc.text(unaRiga('– ' + f.testo, CW - 4 - tw - 3), x0 + tw + 2.5, y); y += lh(fsS);
+    } else {
+      font('normal', fsS); maxRighe(f.testo, CW - 4, 2).forEach(l => { doc.text(l, x0, y); y += lh(fsS); });
+    }
+  });
+  y += 2.5;
+
+  // tabella
+  const C = [{ k: 'Data', w: 21 }, { k: 'Tipologia', w: 25 }, { k: 'Titolo', w: 63 }, { k: 'Struttura', w: 49 }, { k: 'Originale', w: 28 }];
+  let cx = M; C.forEach(c => { c.x = cx; cx += c.w; });
+  const pad = 0.9, fsT = fs, lT = lh(fsT);
+  const intestaTabella = (cont) => {
+    const h = lT * 2 + pad * 2;
+    doc.setFillColor(228, 232, 236); doc.rect(M, y, CW, h, 'F');
+    font('bold', fsT); C.forEach(c => doc.text(c.k, c.x + pad, y + pad + lT * 0.8));
+    font('italic', fsT - 1, [70, 70, 70]); doc.text(pdfTxt('Conclusione (dal campo «referto»)' + (cont ? ' – segue dalla pagina precedente' : '')), C[1].x + pad, y + pad + lT * 1.75);
+    y += h;
+  };
+  const sezPenna = 4 + 7 + 7 + 6 + 2; // etichette + righe a penna
+  intestaTabella(false);
+  sel.forEach((v, i) => {
+    font('normal', fsT);
+    const o = invOriginale(v);
+    const cel = {
+      Data: [itData(v.data)],
+      Tipologia: maxRighe(INV_TIPO(v.tipo), C[1].w - 2 * pad, 2),
+      Titolo: (font('bold', fsT), maxRighe(v.titolo || '(senza titolo)', C[2].w - 2 * pad - 0.5, 2)),
+      Struttura: (font('normal', fsT), maxRighe(v.struttura || '—', C[3].w - 2 * pad, 2)),
+      Originale: maxRighe(INV_ORIG[o], C[4].w - 2 * pad, 2)
+    };
+    const n = Math.max(...Object.values(cel).map(a => a.length));
+    const h = n * lT + lh(fsT - 1) + pad * 2 + 0.4;
+    const spazio = BOTTOM - (i === sel.length - 1 ? sezPenna : 0);
+    if (y + h > spazio) {
+      if (!paginabile) { overflow = true; }
+      else if (y + h > BOTTOM) { nuovaPagina(); intestaTabella(true); }
+    }
+    if (i % 2) { doc.setFillColor(246, 247, 249); doc.rect(M, y, CW, h, 'F'); }
+    C.forEach(c => {
+      const st = c.k === 'Titolo' ? 'bold' : 'normal';
+      const col = c.k === 'Originale' ? (o === 'no' ? [176, 32, 32] : o === 'verifica' ? [140, 90, 0] : [20, 20, 20]) : [20, 20, 20];
+      font(c.k === 'Originale' && o !== 'si' ? 'bold' : st, fsT, col);
+      cel[c.k].forEach((l, j) => doc.text(l, c.x + pad, y + pad + lT * (0.8 + j)));
+    });
+    font('normal', fsT - 1, [60, 60, 60]);
+    const concl = invConclusione(v);
+    doc.text(unaRiga(concl || '—', CW - C[1].x + M - 2 * pad), C[1].x + pad, y + pad + n * lT + lh(fsT - 1) * 0.8);
+    y += h; doc.setDrawColor(205); doc.setLineWidth(0.15); doc.line(M, y, W - M, y);
+  });
+
+  // righe da compilare a penna
+  y += 4;
+  if (y + sezPenna > BOTTOM) { if (!paginabile) overflow = true; else nuovaPagina(); }
+  doc.setDrawColor(120); doc.setLineWidth(0.25);
+  font('bold', fs); doc.text(pdfTxt('Impatto sulla vita quotidiana (camminata, uso della mano, sonno, lavoro):'), M, y); y += 7;
+  doc.line(M, y, W - M, y); y += 7; doc.line(M, y, W - M, y); y += 6;
+  font('bold', fs); const ld = pdfTxt('Dolore 0-10 (data):'); doc.text(ld, M, y);
+  doc.line(M + doc.getTextWidth(ld) + 2, y + 0.6, W - M, y + 0.6); y += 4;
+
+  // piè di pagina fisso su ogni pagina
+  const tot = doc.getNumberOfPages();
+  for (let i = 1; i <= tot; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, H - FOOT + 2, W - M, H - FOOT + 2);
+    font('italic', 7.5, [60, 60, 60]); doc.text(pdfTxt(INV_FOOTER), M, H - FOOT + 6.5, { maxWidth: CW - 22 });
+    font('normal', 7.5, [60, 60, 60]); doc.text(`Pagina ${i} di ${tot}`, W - M, H - FOOT + 6.5, { align: 'right' });
+  }
+  return { doc, pagine: tot, overflow };
+}
+
+async function generaIndice() {
+  opIndice.start('Indice per visita invalidità');
+  const btn = $('#btnGeneraPdf'); btn.disabled = true;
+  try {
+    if (!INV.sel.size) throw { code: 'no_sel' };
+    if (!S.downloads) throw { code: 'no_dl' };
+    opIndice.set(15, 'Carico il generatore di PDF…');
+    const jsPDF = await caricaJsPDF();
+    opIndice.set(45, 'Impagino il foglio A4…');
+    let r = null, fsUsato = 0;
+    for (const fs of [10, 9.5, 9, 8.5, 8]) { r = costruisciPdf(jsPDF, fs, false); fsUsato = fs; if (!r.overflow) break; }
+    if (r.overflow) r = costruisciPdf(jsPDF, 8, true);
+    opIndice.set(80, 'Salvo il file…');
+    const filename = `indice-invalidita-${oggi()}.pdf`;
+    await S.downloads.save({ filename, data: r.doc.output('blob') });
+    const fsTxt = String(fsUsato).replace('.', ',');
+    if (r.pagine > 1) {
+      opIndice.ok(`${filename} · ${INV.sel.size} documenti · ${r.pagine} pagine: non entra in un foglio anche a 8 pt (vedi avviso in alto)`);
+      $('#invAvvisi').insertAdjacentHTML('afterbegin', `<p><b>Attenzione:</b> ${INV.sel.size} documenti non entrano in una pagina neanche con il carattere a 8 pt, quindi il PDF ha ${r.pagine} pagine. Per un foglio solo togli qualche spunta e rigenera.</p>`);
+    } else opIndice.ok(`${filename} · ${INV.sel.size} documenti · 1 pagina, carattere ${fsTxt} pt`);
+  } catch (e) { opIndice.err(msgErr(e)); }
+  finally { btn.disabled = !INV.sel.size; }
+}
+
+/* ---------- condivisione con le app salute (Google Drive «Salute condivisa») ---------- */
+const HUB = window.SaluteHub;
+const CFG = { driveAuto: true, ultimo: null };
+let saluteLetti = null, driveT = null, driveBusy = false;
+function pacchettoEsami() {
+  const p = S.profilo || {};
+  const V = S.visite.slice().sort(ordina);
+  const M = serie();
+  const ultimi = Object.entries(M).map(([k, s]) => { const u = s.punti[s.punti.length - 1]; return { chiave: k, nome: s.nome, valore: u.val, um: s.um || '', rif: s.rif || '', flag: u.flag || '', data: u.data, n: s.punti.length }; })
+    .sort((a, b) => (a.data < b.data ? 1 : -1));
+  const aperti = tuttiTodo().filter(x => !x.t.fatto).map(x => ({ testo: x.t.testo, entro: x.t.entro || '', esame: x.v.titolo, data_esame: x.v.data }));
+  const fuoriRange = ultimi.filter(x => x.flag === 'H' || x.flag === 'L');
+  const testo = [
+    p.patologie ? 'Patologie e interventi: ' + p.patologie : '',
+    p.terapie ? 'Terapie in corso: ' + p.terapie : '',
+    p.allergie ? 'Allergie: ' + p.allergie : '',
+    p.dati ? 'Dati: ' + p.dati : '',
+    fuoriRange.length ? 'Ultimi valori fuori range: ' + fuoriRange.map(x => `${x.nome} ${x.valore} ${x.um} (${x.flag === 'H' ? 'alto' : 'basso'}, rif ${x.rif}, ${itData(x.data)})`).join('; ') + '.' : 'Nessun valore fuori range negli ultimi esami.',
+    'Ultimi valori di laboratorio: ' + ultimi.slice(0, 40).map(x => `${x.nome} ${x.valore} ${x.um} (${itData(x.data)})`).join('; ') + '.',
+    'Esami e visite più recenti:\n' + V.slice(0, 15).map(v => `- ${itData(v.data)} ${tipo(v.tipo).nome}, ${v.titolo}: ${String((v.spiegazione && v.spiegazione.sintesi) || v.referto || '').replace(/\s+/g, ' ').slice(0, 260)}${(v.consigli || []).length ? ' Indicazioni: ' + v.consigli.join('; ').slice(0, 200) : ''}`).join('\n'),
+    aperti.length ? 'Prossimi passi aperti: ' + aperti.map(a => a.testo + (a.entro ? ' entro ' + itData(a.entro) : '')).join('; ') + '.' : ''
+  ].filter(Boolean).join('\n');
+  return {
+    schema: 'salute-condivisa/1', fonte: 'cartella-salute', app: 'Cartella Salute', versione: VER, aggiornato: new Date().toISOString(),
+    profilo: { patologie: p.patologie || '', terapie: p.terapie || '', allergie: p.allergie || '', dati: p.dati || '', medico: p.medico || '' },
+    valori_recenti: ultimi.slice(0, 80), fuori_range: fuoriRange, prossimi_passi: aperti,
+    esami: V.slice(0, 60).map(v => ({ data: v.data, tipo: tipo(v.tipo).nome, distretto: DISTRETTI[v.distretto] || '', titolo: v.titolo, struttura: v.struttura || '',
+      referto: String(v.referto || '').slice(0, 600), indicazioni: v.consigli || [], sintesi_ia: v.spiegazione ? v.spiegazione.sintesi : '',
+      valori_fuori_range: (v.valori || []).filter(x => x.flag === 'H' || x.flag === 'L').map(x => `${x.nome} ${x.valore} ${x.um || ''} (rif ${x.rif || '?'})`) })),
+    testo_ia: testo.slice(0, 6000)
+  };
+}
+function pianificaDrive() { if (!CFG.driveAuto || S.mode !== 'cloud') return; clearTimeout(driveT); driveT = setTimeout(() => syncDrive(true), 10000); }
+async function syncDrive(auto) {
+  if (driveBusy || !HUB) return;
+  const op = Op($('#opDrive'));
+  driveBusy = true; $('#btnDrive').disabled = true;
+  op.start('Condivisione su Google Drive');
+  try {
+    if (!S.visite.length && !S.profilo) throw { message: 'la cartella è vuota: niente da condividere' };
+    const r = await HUB.scrivi('salute_esami.json', pacchettoEsami(), (pc, t) => op.set(pc, t));
+    CFG.ultimo = new Date().toISOString();
+    if (S.db) S.db.doc('config/condivisione').set({ driveAuto: CFG.driveAuto, ultimo: CFG.ultimo }).catch(() => {});
+    op.ok(`salute_esami.json aggiornato (${r.kb.toFixed(1).replace('.', ',')} KB${r.cestinati ? ', versione precedente nel cestino' : ''})`);
+    if (auto && S.vista !== 'altro') setTimeout(() => op.hide(), 4000);
+  } catch (e) { op.err(HUB.errore(e)); if (auto) bannerErr('Riepilogo su Google Drive non aggiornato: ' + HUB.errore(e) + ' (dettagli in Altro).'); }
+  finally { driveBusy = false; $('#btnDrive').disabled = false; renderCondivisione(); }
+}
+function chipsHtml() {
+  const d = saluteLetti ? saluteLetti.dati : {};
+  return Object.entries(HUB ? HUB.APP : {}).filter(([f]) => f !== 'salute_esami.json').map(([f, nome]) => {
+    const x = d[f]; const st = x && x.dati ? 'ok' : x && x.errore ? 'err' : '';
+    const det = x && x.dati && x.dati.aggiornato ? new Date(x.dati.aggiornato).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : st === 'err' ? 'errore' : saluteLetti ? 'assente' : 'non letto';
+    return `<span class="hchip ${st}" title="${esc(x && x.errore ? x.errore : nome)}">${st === 'ok' ? '✓ ' : ''}${esc(nome)} · ${esc(det)}</span>`;
+  }).join('');
+}
+function renderCondivisione() {
+  ['#hchipsA', '#hchipsC'].forEach(id => { const el = $(id); if (el) el.innerHTML = chipsHtml(); });
+  const el = $('#driveInfo'); if (!el) return;
+  el.innerHTML = `<dt>Cartella</dt><dd>Google Drive › ${esc(HUB ? HUB.CARTELLA : 'Salute condivisa')}</dd><dt>File</dt><dd>salute_esami.json</dd><dt>Ultimo aggiornamento</dt><dd>${CFG.ultimo ? new Date(CFG.ultimo).toLocaleString('it-IT') : 'mai'}</dd>`;
+  $('#chkDriveAuto').checked = CFG.driveAuto;
+}
+async function leggiAltre(el) {
+  const op = Op(el);
+  op.start('Lettura delle altre app salute');
+  try {
+    saluteLetti = await HUB.leggi('salute_esami.json', (pc, t) => op.set(pc, t));
+    const ok = Object.values(saluteLetti.dati).filter(x => x.dati).map(x => x.app);
+    op.ok(ok.length ? 'letti: ' + ok.join(', ') : 'nessun riepilogo delle altre app ancora presente su Drive');
+  } catch (e) { op.err(HUB.errore(e)); }
+  renderCondivisione();
+}
+let assetUsage = null;
+function renderMeter() {
+  const m = window.CS.meter(), pct = Math.min(100, m.tot / m.max * 100);
+  const row = $('#meter'); row.className = 'wrap meter-row ' + (pct >= 80 ? 'm-crit' : pct >= 60 ? 'm-warn' : 'm-ok');
+  $('#meterBar i').style.width = pct.toFixed(2) + '%';
+  $('#meterBar').setAttribute('aria-valuenow', pct.toFixed(1));
+  $('#meterTxt').textContent = `${(m.tot / 1048576).toFixed(1).replace('.', ',')} / ${Math.round(m.max / 1048576).toLocaleString('it-IT')} MB`;
+  row.title = `${m.title} · ${pct.toFixed(1).replace('.', ',')}%`;
+}
+async function aggiornaUsage() { if (!S.assets) return; try { const r = await S.assets.list(); assetUsage = r && r.usage ? r.usage : null; } catch (e) { assetUsage = null; } renderMeter(); }
+$('#btnDrive').addEventListener('click', () => syncDrive(false));
+$('#btnLeggiAltre').addEventListener('click', () => leggiAltre($('#opDrive')));
+$('#btnLeggiAltreC').addEventListener('click', () => leggiAltre($('#opAltre')));
+$('#chkDriveAuto').addEventListener('change', e => {
+  CFG.driveAuto = e.target.checked;
+  if (S.db) S.db.doc('config/condivisione').set({ driveAuto: CFG.driveAuto, ultimo: CFG.ultimo }).catch(() => {});
+  if (CFG.driveAuto) pianificaDrive();
+});
+
+/* ---------- aggiornamento dal PC (v1.4.0): confronta la cartella ESAMI del PC con la cartella salute e legge solo le novità ---------- */
+const opPc = Op($('#opPc'));
+const PC = { gruppi: [], sel: {}, busy: false, esito: [], ctl: null, archivia: true };
+const EST_PC = /\.(pdf|jpe?g|png|webp)$/i, MAX_FILE_PC = 20 * 1048576;
+const normNome = s => String(s || '').toLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').replace(/[^a-z0-9]+/g, '');
+// v1.5.1: scarta i file del CD/DVD dell'esame (manuali e guide del visualizzatore, cartelle DICOM), anche se sono PDF o immagini
+const DIR_CD = /^(cd|cd\d*|dvd|dicom|dicomdir|help|viewer|program|programs|programmi|bin|lib|manual|manuals|manuale|software|ihe_pdi|autorun|setup|tools|plugins?|lang|languages?)$/i;
+const FILE_CD = /^(help|manual|manuale|readme|leggimi|license|licenza|eula|guida|guide|quickstart)[a-z_-]{0,6}\.(pdf|jpe?g|png|webp)$/i;
+function daCD(parti, nome) {
+  const sotto = parti.length >= 4 ? parti.slice(2, -1) : [];
+  return sotto.some(s => DIR_CD.test(s)) || FILE_CD.test(nome || '');
+}
+function dataCartella(n) { const m = String(n).match(/^(\d{4})[-._ ](\d{2})[-._ ](\d{2})(?!\d)/); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; }
+
+function suPc(files) {
+  files = (files || []).filter(f => f && f.name);
+  PC.esito = []; PC.sel = {};
+  if (!files.length) { PC.gruppi = []; renderPc(); opPc.start('Aggiorna dal PC'); opPc.err('nessun file scelto'); return; }
+  const profondo = files.some(f => String(f.webkitRelativePath || '').split('/').length >= 3);
+  const mappa = new Map();
+  for (const f of files) {
+    const parti = String(f.webkitRelativePath || '').split('/').filter(Boolean);
+    const nome = !parti.length ? 'File scelti singolarmente' : parti.length >= 3 ? parti[1] : profondo ? '(file sciolti nella radice)' : parti[0];
+    let g = mappa.get(nome);
+    if (!g) { g = { nome, data: dataCartella(nome), files: [], altri: 0, manuale: !parti.length, stato: '' }; mappa.set(nome, g); }
+    if (EST_PC.test(f.name) && f.size > 0 && f.size <= MAX_FILE_PC && !daCD(parti, f.name)) g.files.push(f); else g.altri++;
+  }
+  PC.gruppi = [...mappa.values()].sort((a, b) => (a.nome < b.nome ? -1 : 1));
+  opPc.hide();
+  renderPc();
+}
+function statoPc(g, note, soglia) {
+  const noto = g.files.some(f => note.nomi.has(normNome(f.name)));
+  if (g.manuale) return noto ? 'nota' : 'nuova';
+  if (note.cart.has(g.nome) || noto) return 'nota';
+  if (!g.data) return 'vecchia';
+  if (note.date.has(g.data)) return 'nota';
+  return g.data >= soglia ? 'nuova' : 'vecchia';
+}
+function sceltiPc() {
+  const G = PC.gruppi.filter(g => g.files.length);
+  return G.filter(g => (g.nome in PC.sel ? PC.sel[g.nome] : g.stato === 'nuova'));
+}
+function renderPc() {
+  const box = $('#pcLista'); if (!box) return;
+  const logo = $('#pcLogo'); if (logo) logo.classList.toggle('busy', PC.busy);
+  const esitoHtml = PC.esito.map(r => r.ok
+    ? `<div class="note-box ok">✓ <b>${esc(r.v.titolo || r.g.nome)}</b> (${esc(itData(r.v.data))}): ${r.n} ${r.pc ? 'file collegati, restano sul PC' : r.n === 1 ? 'originale archiviato' : 'originali archiviati'}${(r.v.valori || []).length ? `, ${r.v.valori.length} valori` : ''}${r.saltati ? `, ${r.saltati} file non archiviati (troppi o troppo grandi)` : ''}. <button type="button" class="btn sec sm" data-apri="${esc(r.id)}">Apri</button></div>`
+    : `<div class="note-box err">✗ «${esc(r.g.nome)}»: ${esc(r.errore)}</div>`).join('');
+  if (!PC.gruppi.length) { box.innerHTML = esitoHtml; return; }
+  const note = { cart: new Set(), nomi: new Set(), date: new Set() };
+  let mx = '';
+  S.visite.forEach(v => { if (v.cartellaPC) note.cart.add(v.cartellaPC); note.date.add(v.data); if (v.data > mx) mx = v.data; (v.allegati || []).forEach(a => note.nomi.add(normNome(a.nome))); });
+  const soglia = mx ? new Date(new Date(mx + 'T12:00:00').getTime() - 31 * 864e5).toISOString().slice(0, 10) : '';
+  const G = PC.gruppi.filter(g => g.files.length);
+  G.forEach(g => { g.stato = statoPc(g, note, soglia); });
+  const nuove = G.filter(g => g.stato === 'nuova'), vecchie = G.filter(g => g.stato === 'vecchia'), gia = G.filter(g => g.stato === 'nota');
+  const on = g => (g.nome in PC.sel ? PC.sel[g.nome] : g.stato === 'nuova');
+  const voce = g => `<li><label class="inv-item${on(g) ? ' on' : ''}"><input type="checkbox" data-pc="${esc(g.nome)}" ${on(g) ? 'checked' : ''}><span style="min-width:0"><span class="t">${esc(g.nome)}</span><span class="s" style="display:block">${g.files.length} ${g.files.length === 1 ? 'file' : 'file'} da leggere${g.altri ? ` · ${g.altri} altri ignorati (zip, CD, immagini DICOM)` : ''}</span></span></label></li>`;
+  const n = sceltiPc().length;
+  box.innerHTML = `<p class="mu"><b>${G.length}</b> cartelle con referti: <b>${gia.length}</b> già nella cartella salute, <b>${nuove.length}</b> nuove${vecchie.length ? `, ${vecchie.length} non riconosciute` : ''}.</p>
+    ${nuove.length ? `<ul class="inv-list">${nuove.map(voce).join('')}</ul>` : '<div class="note-box ok">Nessun esame nuovo: la cartella salute è già aggiornata.</div>'}
+    ${vecchie.length ? `<details class="more"><summary>Cartelle non riconosciute (${vecchie.length})</summary><p class="mu">Probabilmente già presenti con una data diversa o senza data nel nome. Spuntale solo se mancano.</p><ul class="inv-list">${vecchie.map(voce).join('')}</ul></details>` : ''}
+    <div class="row"><button class="btn" type="button" id="btnPcImporta" ${n && !PC.busy ? '' : 'disabled'}>${n ? `Leggi e aggiungi ${n} ${n === 1 ? 'esame' : 'esami'}` : 'Nessuna cartella spuntata'}</button><button class="btn ghost" type="button" id="btnPcStop" ${PC.busy ? '' : 'hidden'}>Interrompi</button></div>${esitoHtml}`;
+}
+async function importaPc() {
+  if (PC.busy) return;
+  const gruppi = sceltiPc().slice().sort((a, b) => (a.data || '') < (b.data || '') ? -1 : 1);
+  if (!gruppi.length) return;
+  PC.busy = true; PC.ctl = new AbortController(); PC.esito = []; renderPc();
+  opPc.start('Importo dalla cartella ESAMI');
+  try {
+    if (S.mode !== 'cloud') throw { code: 'attesa' };
+    if (!S.assets) throw { code: 'no_assets' };
+    const sample = await getSample(); if (!sample) throw { code: 'no_sample' };
+    const lim = await sample.limits().catch(() => null);
+    const maxImg = lim && lim.images ? Math.min(lim.images.maxCount || 3, 3) : 0;
+    for (let i = 0; i < gruppi.length; i++) {
+      if (PC.ctl.signal.aborted) break;
+      const g = gruppi[i], base = 4 + 92 * i / gruppi.length, fetta = 92 / gruppi.length;
+      const shim = { set: (p, t) => opPc.set(base + fetta * 0.3 * (p / 100), `(${i + 1}/${gruppi.length}) ${t}`) };
+      const caricati = [];
+      try {
+        opPc.set(base, `(${i + 1}/${gruppi.length}) Leggo «${g.nome}»…`);
+        const perLettura = g.files.slice().sort((a, b) => (/\.pdf$/i.test(b.name) ? 1 : 0) - (/\.pdf$/i.test(a.name) ? 1 : 0)).slice(0, 6);
+        const { testo, imgs } = await preparaDocumenti(perLettura, shim, maxImg);
+        if (!testo && !imgs.length) throw { message: 'nessun testo leggibile nei file della cartella' };
+        opPc.set(base + fetta * 0.4, `(${i + 1}/${gruppi.length}) L’IA legge e spiega «${g.nome}»…`);
+        const opts = { signal: PC.ctl.signal, modelTier: 'default' };
+        if (imgs.length) opts.images = imgs;
+        const r = await sample.json(promptLettura(testo), opts);
+        if (!r || typeof r !== 'object') throw { code: 'invalid_json' };
+        const v = normalizzaLettura(r);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.data || '')) && g.data) v.data = g.data;
+        opPc.set(base + fetta * 0.65, `(${i + 1}/${gruppi.length}) Archivio gli originali…`);
+        let tot = 0, saltati = 0;
+        for (const f of g.files) {
+          if (!PC.archivia) { caricati.push({ nome: f.name, tipo: tipoFile(f) || f.type || '', size: f.size, pc: 'ESAMI\\' + g.nome + '\\' + f.name, caricato: new Date().toISOString() }); continue; }
+          if (caricati.length >= 12 || tot + f.size > 15 * 1048576) { saltati++; continue; }
+          caricati.push(await carica(f)); tot += f.size;
+        }
+        const id = nuovoId(), now = new Date().toISOString();
+        await col().doc(id).set(Object.assign(v, { allegati: caricati, creato: now, aggiornato: now, ver: VER, fonteArchivio: 'cartella ESAMI', cartellaPC: g.nome }));
+        PC.esito.push({ ok: true, id, g, v, n: caricati.length, saltati, pc: !PC.archivia });
+      } catch (e) {
+        if (S.assets) for (const a of caricati) { if (a.id) await S.assets.delete(a.id).catch(() => null); }
+        PC.esito.push({ ok: false, g, errore: msgErr(e) });
+      }
+      opPc.set(base + fetta, `(${i + 1}/${gruppi.length}) fatto`);
+      renderPc();
+    }
+    const ok = PC.esito.filter(r => r.ok).length, ko = PC.esito.length - ok;
+    if (ok) { pianificaDrive(); aggiornaUsage(); }
+    if (ok && !ko) opPc.ok(`${ok} ${ok === 1 ? 'esame aggiunto' : 'esami aggiunti'}: controlla ogni scheda con l'originale`);
+    else if (ok) opPc.ok(`${ok} aggiunti, ${ko} con errore (vedi sotto)`);
+    else opPc.err(PC.ctl.signal.aborted ? 'interrotto da te' : 'nessun esame aggiunto (vedi sotto)');
+  } catch (e) { opPc.err(msgErr(e)); }
+  finally { PC.busy = false; PC.ctl = null; renderPc(); }
+}
+$('#inPcDir').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; suPc(f); });
+$('#inPcFiles').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; suPc(f); });
+$('#pcLista').addEventListener('change', e => { const c = e.target.closest('input[data-pc]'); if (!c) return; PC.sel[c.dataset.pc] = c.checked; renderPc(); });
+$('#pcLista').addEventListener('click', e => {
+  if (e.target.closest('#btnPcImporta')) importaPc();
+  else if (e.target.closest('#btnPcStop')) { if (PC.ctl) PC.ctl.abort(); }
+});
+$('#btnPcRapido').addEventListener('click', () => { vai('altro'); const c = $('#cardPC'); if (c) c.scrollIntoView({ block: 'start' }); });
+
+/* ---------- compressione delle foto già archiviate (v1.5.0) ---------- */
+async function comprimiFoto() {
+  const op = Op($('#opComprimi')), btn = $('#btnComprimi');
+  btn.disabled = true;
+  op.start('Compressione foto archiviate');
+  try {
+    if (!S.assets) throw { code: 'no_assets' };
+    const lista = [];
+    S.visite.forEach(v => (v.allegati || []).forEach(a => { if (a && a.id && /^image\/(jpeg|png|webp)$/.test(a.tipo || '') && (a.size || 0) > SOGLIA_FOTO) lista.push({ id: v.id, a }); }));
+    if (!lista.length) { op.ok('nessuna foto da comprimere: sono già tutte leggere'); return; }
+    let prima = 0, dopo = 0, fatte = 0;
+    for (let k = 0; k < lista.length; k++) {
+      const { id, a } = lista[k];
+      op.set(5 + 90 * k / lista.length, `Foto ${k + 1} di ${lista.length}: ${a.nome}…`);
+      const b = await blobDi(a);
+      const j = await comeJpeg(b, 2000, 0.8);
+      if (!j || j.size >= b.size * 0.9) continue;
+      const r = await S.assets.upload(j, { type: 'image/jpeg', nome: String(a.nome || 'foto').replace(/\.[^.]+$/, '') + '.jpg' });
+      const v = S.visite.find(x => x.id === id); if (!v) { await S.assets.delete(r.id).catch(() => null); continue; }
+      const arr = (v.allegati || []).map(x => x.id === a.id ? Object.assign({}, x, { id: r.id, tipo: 'image/jpeg', size: r.sizeBytes || j.size, nome: String(x.nome || 'foto').replace(/\.[^.]+$/, '') + '.jpg', compresso: new Date().toISOString() }) : x);
+      await col().doc(id).update({ allegati: arr, aggiornato: new Date().toISOString() });
+      v.allegati = arr;
+      await S.assets.delete(a.id).catch(() => null);
+      prima += b.size; dopo += j.size; fatte++;
+    }
+    aggiornaUsage();
+    op.ok(fatte ? `${fatte} foto compresse: da ${kb(prima)} a ${kb(dopo)}, liberati ${kb(prima - dopo)}` : 'le foto non si riducono ulteriormente');
+  } catch (e) { op.err(msgErr(e)); }
+  finally { btn.disabled = false; }
+}
+$('#btnComprimi').addEventListener('click', comprimiFoto);
+$('#chkPcArchivia').addEventListener('change', e => { PC.archivia = e.target.checked; if (S.db) S.db.doc('config/pc').set({ archivia: PC.archivia }).catch(() => {}); });
+
+/* ---------- navigazione ---------- */
+const VISTE = ['diario', 'tipologie', 'aggiungi', 'chiedi', 'altro'];
+function vai(v) {
+  if (!VISTE.includes(v)) v = 'diario';
+  S.vista = v;
+  VISTE.forEach(k => { $('#v-' + k).hidden = k !== v; });
+  $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- eventi ---------- */
+$$('nav.tabs button').forEach(b => b.addEventListener('click', () => vai(b.dataset.v)));
+document.addEventListener('click', e => {
+  const ap = e.target.closest('[data-apri]'); if (ap) { e.preventDefault(); apriDettaglio(ap.dataset.apri); return; }
+  const vv = e.target.closest('[data-vai]'); if (vv) { vai(vv.dataset.vai); }
+});
+document.addEventListener('change', e => {
+  const cb = e.target.closest('.todo input[type=checkbox]');
+  if (cb) segnaTodo(cb.dataset.v, Number(cb.dataset.i), cb.checked);
+});
+$('#btnTuttiTodo').addEventListener('click', () => { S.tuttiTodo = !S.tuttiTodo; renderTodo(); });
+$('#cerca').addEventListener('input', e => { S.cerca = e.target.value.trim(); renderLista(); });
+$('#filtri').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.filtroTipo = b.dataset.t; renderFiltri(); renderLista(); });
+$$('.seg-ctl button').forEach(b => b.addEventListener('click', () => { S.ordine = b.dataset.o; $$('.seg-ctl button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderLista(); }));
+$('#tgrid').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (!b) return; S.filtroTipo = b.dataset.tipo; S.cerca = ''; $('#cerca').value = ''; vai('diario'); renderFiltri(); renderLista(); });
+$('#selTrend').addEventListener('change', e => { S.trendKey = e.target.value; renderTrend(); });
+$('#selEvo').addEventListener('change', e => { S.distretto = e.target.value; $('#evoRisposta').hidden = true; renderEvo(); });
+$('#btnEvo').addEventListener('click', analizzaEvo);
+
+$('#fTipo').innerHTML = TIPI.map(t => `<option value="${t.k}">${esc(t.nome)}</option>`).join('');
+$('#fDistretto').innerHTML = '<option value="">—</option>' + Object.entries(DISTRETTI).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+function suFile(files) {
+  if (!files.length) return;
+  nuovaBozza(files);
+  if (S.bozza.esistente) return;
+  $('#rowLeggi').hidden = false; $('#btnLeggi').textContent = 'Leggi con l\'IA';
+  setPasso(1, '<b>PROSSIMO PASSO:</b> premi «Leggi con l\'IA» oppure aggiungi altre pagine dello stesso esame.');
+  leggiConIA();
+}
+window.CS_suFile = suFile;
+$('#inFile').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; suFile(f); });
+$('#inCam').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; suFile(f); });
+$('#btnLeggi').addEventListener('click', leggiConIA);
+$('#btnMano').addEventListener('click', () => { S.bozza = { files: [], esistente: null }; $('#flusso').hidden = false; renderBozzaFiles(); opLettura.hide(); opSalva.hide(); riempiModulo(vuota(), ''); $('#fTitolo').focus(); });
+$('#btnAnnulla').addEventListener('click', annullaBozza);
+$('#modulo').addEventListener('submit', e => { e.preventDefault(); salva(); });
+$('#btnAddVal').addEventListener('click', () => { S.valori.push({ nome: '', chiave: '', valore: '', um: '', rif: '', flag: '' }); renderValori(); const r = $('#valori').lastElementChild; if (r) r.querySelector('input').focus(); });
+$('#valori').addEventListener('input', e => { const r = e.target.closest('.vrow'); if (!r || !e.target.dataset.k) return; const x = S.valori[Number(r.dataset.i)]; x[e.target.dataset.k] = e.target.value; if (e.target.dataset.k === 'nome') x.chiave = ''; });
+$('#valori').addEventListener('change', e => { const r = e.target.closest('.vrow'); if (r && e.target.dataset.k === 'flag') S.valori[Number(r.dataset.i)].flag = e.target.value; });
+$('#valori').addEventListener('click', e => { const b = e.target.closest('[data-rmv]'); if (!b) return; S.valori.splice(Number(b.dataset.rmv), 1); renderValori(); });
+
+$('#btnChiudi').addEventListener('click', chiudiDettaglio);
+$('#btnChiudiV').addEventListener('click', () => { S.viewer = null; $('#viewer').hidden = true; $('#viewerPages').innerHTML = ''; opViewer.hide(); });
+$('#zPiu').addEventListener('click', () => { if (!S.viewer) return; S.viewer.z = Math.min(3, S.viewer.z + 0.5); $('#viewerPages').style.setProperty('--z', S.viewer.z); });
+$('#zMeno').addEventListener('click', () => { if (!S.viewer) return; S.viewer.z = Math.max(1, S.viewer.z - 0.5); $('#viewerPages').style.setProperty('--z', S.viewer.z); });
+$('#btnScaricaV').addEventListener('click', () => { if (S.viewer) scarica(S.viewer.a); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#viewer').hidden) $('#btnChiudiV').click(); else if (!$('#sheet').hidden) chiudiDettaglio(); else if (!$('#sheetInv').hidden) chiudiIndice(); });
+
+$('#quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) chiedi(b.textContent); });
+$('#btnChiedi').addEventListener('click', () => chiedi());
+$('#txtDomanda').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) chiedi(); });
+$('#btnStop').addEventListener('click', () => { if (ctlChat) ctlChat.abort(); });
+$('#btnNuova').addEventListener('click', () => { if (ctlChat) ctlChat.abort(); S.chat = []; S.focusId = null; renderChat(); renderFocus(); opChat.hide(); });
+$('#btnFocusX').addEventListener('click', () => { S.focusId = null; renderFocus(); });
+
+$('#btnProfilo').addEventListener('click', salvaProfilo);
+$('#btnJson').addEventListener('click', () => esporta('json'));
+$('#btnIndice').addEventListener('click', apriIndice);
+$('#btnChiudiInv').addEventListener('click', chiudiIndice);
+$('#invDal').addEventListener('change', () => { INV.dal = $('#invDal').value; invPreseleziona(); renderIndice(); });
+$('#invFiltri').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; INV.filtro = b.dataset.t; renderIndice(); });
+$('#invLista').addEventListener('change', e => { const c = e.target.closest('input[data-id]'); if (!c) return; if (c.checked) INV.sel.add(c.dataset.id); else INV.sel.delete(c.dataset.id); renderIndice(); });
+$('#invTutti').addEventListener('click', () => { invVisibili().forEach(v => INV.sel.add(v.id)); renderIndice(); });
+$('#invNessuno').addEventListener('click', () => { invVisibili().forEach(v => INV.sel.delete(v.id)); renderIndice(); });
+$('#btnGeneraPdf').addEventListener('click', generaIndice);
+$('#btnCsv').addEventListener('click', () => esporta('csv'));
+$('#btnSpazio').addEventListener('click', async () => {
+  const el = $('#spazio');
+  if (!S.assets) { el.textContent = 'Lo spazio dei documenti non è consultabile in questa vista.'; return; }
+  try { const { usage } = await S.assets.list(); el.textContent = `Documenti archiviati: ${usage.files} (${kb(usage.bytes)}). ${usage.driveLimit ? 'Google Drive: ' + kb(usage.driveUsage) + ' usati su ' + kb(usage.driveLimit) + '.' : 'Spazio di Google Drive non ancora letto: accedi a Google.'}`; }
+  catch (e) { el.textContent = 'Non riesco a leggere lo spazio: ' + msgErr(e); }
+});
+
+vai(VISTE.includes((location.hash || '').slice(1)) ? location.hash.slice(1) : 'diario');
+renderAll();
+renderCondivisione();
+init();
+})();
+</script>
+
+</body></html>
