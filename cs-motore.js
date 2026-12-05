@@ -1,4 +1,4 @@
-/* Cartella Salute — motore autonomo 2.1.0
+/* Cartella Salute — motore autonomo 2.2.0
    Sostituisce i servizi di claude.ai (window.claude.use) con:
    - archivio: copia locale (IndexedDB) + file privato nel TUO Google Drive, sincronizzato tra PC e telefono
    - originali (PDF/foto): cartella «Cartella Salute (app)/originali» del tuo Drive, con coda se sei offline
@@ -7,7 +7,7 @@
    Nessun server intermedio: la pagina parla direttamente con Google e con il motore IA scelto. */
 (function () {
   'use strict';
-  const VER = '2.1.0';
+  const VER = '2.2.0';
   const CFGJS = window.CS_CONFIG || {};
   const SCOPE = 'https://www.googleapis.com/auth/drive';
   const DRIVE = 'https://www.googleapis.com/drive/v3';
@@ -50,7 +50,7 @@
   const ST = { docs: {}, drive: {}, dirty: false, queue: [], quota: null, importati: {}, caricato: false };
   let seq = 0, salvaT = null, pronto = null;
   const pPronto = new Promise(r => { pronto = r; });
-  function salvaStato() { clearTimeout(salvaT); salvaT = setTimeout(() => idbPut('kv', 'stato', { docs: ST.docs, drive: ST.drive, dirty: ST.dirty, queue: ST.queue, quota: ST.quota, importati: ST.importati }).catch(e => console.warn('IndexedDB', e)), 250); }
+  function salvaStato() { clearTimeout(salvaT); salvaT = setTimeout(() => idbPut('kv', 'stato', { docs: ST.docs, drive: ST.drive, dirty: ST.dirty, queue: ST.queue, quota: ST.quota, importati: ST.importati, scambio: ST.scambio }).catch(e => console.warn('IndexedDB', e)), 250); }
 
   /* ================= Google: accesso ================= */
   const G = { token: null, exp: 0, client: null, stato: 'off', errore: '' };
@@ -166,6 +166,9 @@
       if (unisci(rem)) emetti();
     }
     await svuotaCoda();
+    if (forza || Date.now() - ((ST.scambio && ST.scambio.controllato) || 0) > 180000) {
+      try { await riceviDallArtefatto(); } catch (e) { console.warn('scambio artefatto', e); ST.scambio = Object.assign({}, ST.scambio, { errore: msg(e) }); }
+    }
     if (ST.dirty) {
       const mio = seq;
       const r = await aggiornaFileDrive(ST.drive.file, serializza());
@@ -191,6 +194,55 @@
   function poll() { clearTimeout(pollT); pollT = setTimeout(() => { if (document.visibilityState === 'visible') sincronizza(false); poll(); }, pollMs); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizza(false); });
   window.addEventListener('online', () => sincronizza(false));
+
+  /* ================= ricezione dall'artefatto claude.ai =================
+     L'artefatto (pulsante «Sincronizza con l'app GitHub») lascia in «Salute condivisa/cartella-salute-scambio»
+     i pacchetti dall-artefatto-*.json e gli originali nuovi. Qui li applico (vince la modifica più recente),
+     sposto gli originali nella cartella dell'app e cestino i pacchetti letti. */
+  const tsIso = x => (x ? Date.parse(x) || 0 : 0);
+  async function riceviDallArtefatto() {
+    ST.scambio = Object.assign({}, ST.scambio, { controllato: Date.now(), errore: '' });
+    const condivise = await cercaFile(`name = 'Salute condivisa' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+    let applicati = 0, pacchetti = 0;
+    for (const cart of condivise) {
+      const sub = await cercaFile(`name = 'cartella-salute-scambio' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and '${cart.id}' in parents`);
+      for (const s of sub) {
+        const tutti = await cercaFile(`'${s.id}' in parents and trashed = false`);
+        const msgs = tutti.filter(f => /^dall-artefatto-.*\.json$/.test(f.name)).sort((a, b) => (a.name < b.name ? -1 : 1));
+        if (!msgs.length) continue;
+        await idsDrive();
+        for (const m of msgs) {
+          let pac;
+          try { pac = JSON.parse(await (await scaricaDrive(m.id)).text()); } catch (e) { continue; }
+          if (!pac || pac.schema !== 'cs-scambio/1') continue;
+          for (const v of pac.visite || []) {
+            if (!v || !v.id || !v.d) continue;
+            const k = 'visite/' + v.id, l = ST.docs[k];
+            const tl = l ? (l.x ? Number(l.t) || 0 : tsIso(l.d && (l.d.aggiornato || l.d.creato))) : -1;
+            if (tsIso(v.d.aggiornato || v.d.creato) > tl || !l) { ST.docs[k] = { d: v.d, t: Date.now() }; applicati++; }
+          }
+          for (const e of pac.eliminati || []) {
+            const k = 'visite/' + e.id, l = ST.docs[k];
+            if (l && !l.x && tsIso(e.quando) > tsIso(l.d && (l.d.aggiornato || l.d.creato))) { ST.docs[k] = { x: 1, t: Date.now() }; applicati++; }
+          }
+          if (pac.profilo) {
+            const l = ST.docs['profilo/io'];
+            if (!l || l.x || tsIso(pac.profilo.aggiornato) > tsIso(l.d && l.d.aggiornato)) { ST.docs['profilo/io'] = { d: pac.profilo, t: Date.now() }; applicati++; }
+          }
+          pacchetti++;
+        }
+        // originali arrivati con i pacchetti: li sposto nella cartella dell'app
+        for (const f of tutti.filter(f => !/^dall-artefatto-.*\.json$/.test(f.name) && f.mimeType !== 'application/vnd.google-apps.folder')) {
+          try { await gjson(`${DRIVE}/files/${f.id}?addParents=${ST.drive.orig}&removeParents=${s.id}&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) { console.warn('sposta', f.name, e); }
+        }
+        for (const m of msgs) { try { await cestinaDrive(m.id); } catch (e) { /* già tolto */ } }
+      }
+    }
+    if (applicati) { ST.dirty = true; seq++; emetti(); }
+    if (pacchetti) ST.scambio = Object.assign({}, ST.scambio, { ricevuto: Date.now(), n: applicati, pacchetti });
+    salvaStato();
+    return applicati;
+  }
 
   /* ================= coda originali (offline) ================= */
   async function svuotaCoda() {
@@ -659,7 +711,7 @@
     const set = (id, t, cl) => { const e = $('#' + id, C); if (e) { e.textContent = t; if (cl !== undefined) e.className = cl; } };
     set('csP1', '1 Google', passo > 1 ? 'done' : 'on'); set('csP2', '2 IA', passo > 2 ? 'done' : passo === 2 ? 'on' : ''); set('csP3', '3 Dati', passo === 3 ? 'on' : '');
     set('csStG', on ? '✓ collegato' : G.stato === 'scaduto' ? 'accesso scaduto (dura un\'ora): riaccedi' : G.stato === 'err' ? 'errore: ' + G.errore : 'non collegato');
-    set('csStS', (SY.stato === 'sync' ? 'in corso…' : SY.stato === 'err' ? 'errore: ' + SY.errore : SY.ultimo ? 'ultima alle ' + new Date(SY.ultimo).toLocaleTimeString('it-IT') : 'non ancora eseguita') + (ST.queue.length ? ` · ${ST.queue.length} documenti in coda` : ''));
+    set('csStS', (SY.stato === 'sync' ? 'in corso…' : SY.stato === 'err' ? 'errore: ' + SY.errore : SY.ultimo ? 'ultima alle ' + new Date(SY.ultimo).toLocaleTimeString('it-IT') : 'non ancora eseguita') + (ST.queue.length ? ` · ${ST.queue.length} documenti in coda` : '') + (ST.scambio && ST.scambio.ricevuto ? ` · dall'artefatto: ${ST.scambio.n} aggiornamenti il ${new Date(ST.scambio.ricevuto).toLocaleString('it-IT')}` : ''));
     set('csStN', Object.entries(ST.docs).filter(([k, v]) => k.startsWith('visite/') && !v.x).length + ' su questo dispositivo');
     const lg = $('.pc-logo', C); if (lg) lg.classList.toggle('busy', SY.stato === 'sync');
   }
@@ -820,7 +872,7 @@
   async function avvio() {
     try {
       const s = await idbGet('kv', 'stato');
-      if (s) { ST.docs = s.docs || {}; ST.drive = s.drive || {}; ST.dirty = !!s.dirty; ST.queue = s.queue || []; ST.quota = s.quota || null; ST.importati = s.importati || {}; }
+      if (s) { ST.docs = s.docs || {}; ST.drive = s.drive || {}; ST.dirty = !!s.dirty; ST.queue = s.queue || []; ST.quota = s.quota || null; ST.importati = s.importati || {}; ST.scambio = s.scambio || null; }
     } catch (e) { console.warn('IndexedDB non disponibile', e); }
     ST.caricato = true; pronto(); _emetti(); pill(); renderSetup();
     if (connesso()) sincronizza(true);
