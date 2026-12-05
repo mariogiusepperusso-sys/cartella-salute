@@ -2,7 +2,7 @@
    File dell'app: prima la rete (così gli aggiornamenti arrivano subito), poi la copia salvata.
    Librerie da cdnjs e caratteri: prima la copia salvata.
    Google, Drive e motori IA non passano mai di qui (dati sempre freschi, niente in cache). */
-const CACHE = 'cartella-salute-2.0.1';
+const CACHE = 'cartella-salute-2.1.0';
 const APP = ['./', './index.html', './cs-motore.js', './config.js', './manifest.webmanifest', './icona-192.png', './icona-512.png'];
 
 self.addEventListener('install', e => {

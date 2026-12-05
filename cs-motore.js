@@ -1,4 +1,4 @@
-/* Cartella Salute — motore autonomo 2.0.0
+/* Cartella Salute — motore autonomo 2.1.0
    Sostituisce i servizi di claude.ai (window.claude.use) con:
    - archivio: copia locale (IndexedDB) + file privato nel TUO Google Drive, sincronizzato tra PC e telefono
    - originali (PDF/foto): cartella «Cartella Salute (app)/originali» del tuo Drive, con coda se sei offline
@@ -7,7 +7,7 @@
    Nessun server intermedio: la pagina parla direttamente con Google e con il motore IA scelto. */
 (function () {
   'use strict';
-  const VER = '2.0.0';
+  const VER = '2.1.0';
   const CFGJS = window.CS_CONFIG || {};
   const SCOPE = 'https://www.googleapis.com/auth/drive';
   const DRIVE = 'https://www.googleapis.com/drive/v3';
@@ -308,21 +308,42 @@
     }
   };
 
-  /* ================= IA ================= */
+  /* ================= IA: catena dal gratis al pagamento =================
+     1) chat assistita col TUO abbonamento Claude.ai (o Copilot / Gemini web): gratis, l'utente incolla
+     2) Google Gemini con chiave gratuita: automatico
+     3) Claude con API Anthropic: automatico, a pagamento, solo se c'è la chiave
+     Se un motore non è configurato, non risponde o viene saltato, si passa al successivo. */
+  const CHAT = {
+    claude: { nome: 'Claude.ai (il tuo abbonamento)', url: 'https://claude.ai/new' },
+    copilot: { nome: 'Copilot', url: 'https://copilot.microsoft.com/' },
+    gemini: { nome: 'Gemini (sito web)', url: 'https://gemini.google.com/app' }
+  };
   function cfgIA() {
-    const l = LS.get('cs.ia', null);
-    if (l && l.motore) return l;
-    const v = ST.docs['config/ia']; const d = v && !v.x && v.d;
-    if (d && d.motore) return d;
-    return { motore: 'gemini', chiaveGemini: '', modelloGemini: '', chiaveAnthropic: '', modelloAnthropic: 'claude-opus-5-5', condividi: true };
+    const base = { usaChat: true, chat: 'claude', usaGemini: true, usaClaude: true, chiaveGemini: '', modelloGemini: '', chiaveAnthropic: '', modelloAnthropic: 'claude-sonnet-5-5', condividi: true };
+    let l = LS.get('cs.ia', null);
+    if (!l) { const v = ST.docs['config/ia']; l = v && !v.x && v.d ? v.d : null; }
+    if (!l) return base;
+    const c = Object.assign({}, base, l);
+    if (l.motore && l.usaChat === undefined) { c.usaChat = true; c.usaGemini = l.motore !== 'nessuno'; c.usaClaude = true; } // configurazione 2.0.0
+    if (!CHAT[c.chat]) c.chat = 'claude';
+    return c;
   }
   function salvaCfgIA(c) {
     LS.set('cs.ia', c);
     if (c.condividi) scrivi('config/ia', () => Object.assign({}, c, { aggiornato: new Date().toISOString() }));
     else if (ST.docs['config/ia'] && !ST.docs['config/ia'].x) scrivi('config/ia', () => null);
   }
-  function iaPronta() { const c = cfgIA(); return c.motore === 'gemini' ? !!c.chiaveGemini : c.motore === 'anthropic' ? !!c.chiaveAnthropic : false; }
-  function nomeIA() { const c = cfgIA(); return c.motore === 'anthropic' ? 'Claude (API Anthropic)' : c.motore === 'gemini' ? 'Google Gemini' : 'nessuna'; }
+  function motori(c = cfgIA()) {
+    const m = [];
+    if (c.usaChat) m.push('chat');
+    if (c.usaGemini && c.chiaveGemini) m.push('gemini');
+    if (c.usaClaude && c.chiaveAnthropic) m.push('anthropic');
+    return m;
+  }
+  const NOMI = { chat: 'chat assistita', gemini: 'Gemini gratuito', anthropic: 'Claude API (a pagamento)' };
+  function iaPronta() { return motori().length > 0; }
+  function iaAutomatica() { return motori().some(m => m !== 'chat'); }
+  function nomeIA() { const c = cfgIA(); const m = motori(c); return m.length ? m.map(x => x === 'chat' ? 'chat ' + CHAT[c.chat].nome : NOMI[x]).join(' → ') : 'nessuna'; }
   const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej({ code: 'image_rejected' }); r.readAsDataURL(blob); });
   function unisciTurni(msgs) {
     const out = [];
@@ -346,77 +367,158 @@
     return [GEM_DEFAULT];
   }
   const modelloGemini = async c => (await modelliGemini(c))[0];
-  // una richiesta Gemini con tempo massimo; segnale dell'utente rispettato
-  async function geminiUna(modello, body, c, signal, ms) {
+  // una richiesta con tempo massimo, che rispetta anche l'interruzione dell'utente
+  async function fetchTempo(url, opt, signal, ms, chi) {
     const ac = new AbortController(); let scaduto = false;
     const t = setTimeout(() => { scaduto = true; ac.abort(); }, ms);
     const su = () => ac.abort(); if (signal) signal.addEventListener('abort', su);
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modello)}:generateContent`, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.chiaveGemini }, body: JSON.stringify(body) });
+      const r = await fetch(url, Object.assign({}, opt, { signal: ac.signal }));
       const j = await r.json().catch(() => ({}));
       return { r, j };
     } catch (e) {
-      if (scaduto) throw { code: 'ia_timeout', message: `${modello} non ha risposto in ${Math.round(ms / 1000)} s` };
-      throw e;
+      if (scaduto) throw { code: 'ia_timeout', message: `${chi} non ha risposto in ${Math.round(ms / 1000)} s` };
+      if (signal && signal.aborted) throw { code: 'cancelled' };
+      throw { code: 'offline', message: `${chi} non raggiungibile: controlla la connessione` };
     } finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', su); }
   }
-  async function chiamaIA(msgs, { json = false, images = [], signal } = {}) {
+  async function viaGemini(turni, imgs, json, signal, c) {
+    const lista = await modelliGemini(c);
+    const contents = turni.map((m, i) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: (i === 0 ? imgs.map(x => ({ inline_data: { mime_type: x.tipo, data: x.dati } })) : []).concat([{ text: m.content }]) }));
+    const body = JSON.stringify({ contents, generationConfig: Object.assign({ maxOutputTokens: 16384 }, json ? { responseMimeType: 'application/json' } : {}) });
+    const attesa = imgs.length ? 120000 : 60000;
+    let ultimo = null, j = null;
+    for (const modello of lista) {
+      let res;
+      try { res = await fetchTempo(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modello)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.chiaveGemini }, body }, signal, attesa, modello); }
+      catch (e) { if (e.code === 'ia_timeout') { ultimo = e; continue; } throw e; }
+      if (res.r.ok) { j = res.j; LS.set('cs.gemUsato', modello); break; }
+      const st = res.r.status, m = res.j.error && res.j.error.message;
+      ultimo = erroreIA(st, m, 'Gemini');
+      if (![404, 429, 500, 503].includes(st)) throw ultimo;
+    }
+    if (!j) throw ultimo || { code: 'ia_http', message: 'Gemini non disponibile' };
+    if (j.promptFeedback && j.promptFeedback.blockReason) throw { code: 'refused' };
+    const cand = (j.candidates || [])[0];
+    if (!cand) throw { code: 'empty_completion' };
+    if (/SAFETY|PROHIBITED|BLOCKLIST|RECITATION/.test(cand.finishReason || '')) throw { code: 'refused' };
+    const text = ((cand.content && cand.content.parts) || []).filter(p => p && p.text && !p.thought).map(p => p.text).join('');
+    if (!text) throw { code: 'empty_completion' };
+    return { text, truncated: cand.finishReason === 'MAX_TOKENS', motore: 'Gemini (' + (LS.get('cs.gemUsato', '') || lista[0]) + ')' };
+  }
+  async function viaAnthropic(turni, imgs, json, signal, c) {
+    const modello = c.modelloAnthropic || 'claude-sonnet-5-5';
+    const messages = turni.map((m, i) => ({ role: m.role, content: (i === 0 ? imgs.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.tipo, data: x.dati } })) : []).concat([{ type: 'text', text: m.content }]) }));
+    const conFallback = /^claude-(opus-5-5|sonnet-5-5|fable)/.test(modello);
+    const headers = { 'Content-Type': 'application/json', 'x-api-key': c.chiaveAnthropic, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
+    if (conFallback) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+    const body = Object.assign({ model: modello, max_tokens: 16000, messages }, conFallback ? { fallbacks: 'default' } : {});
+    const { r, j } = await fetchTempo('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body) }, signal, 180000, 'Claude API');
+    if (!r.ok) throw erroreIA(r.status, j.error && j.error.message, 'Claude API');
+    if (j.stop_reason === 'refusal') throw { code: 'refused' };
+    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (!text) throw { code: 'empty_completion' };
+    return { text, truncated: j.stop_reason === 'max_tokens', motore: 'Claude API (' + modello + ')' };
+  }
+  // testo da incollare nella chat esterna
+  function testoChat(turni, json, nImg) {
+    let t;
+    if (turni.length === 1) t = turni[0].content;
+    else {
+      const ultimo = turni[turni.length - 1].content;
+      t = turni[0].content + '\n\nCONVERSAZIONE FIN QUI:\n' + turni.slice(1, -1).map(m => (m.role === 'user' ? 'IO: ' : 'ASSISTENTE: ') + m.content).join('\n\n') + '\n\nNUOVA DOMANDA: ' + ultimo;
+    }
+    if (nImg) t += '\n\n(Il documento è nel file che ho allegato a questo messaggio.)';
+    if (json) t += '\n\nIMPORTANTE: rispondi SOLO con l\'oggetto JSON richiesto, in un unico blocco di codice, senza altro testo.';
+    return t;
+  }
+  let chatAperta = null;
+  function viaChat(turni, imgs, json, signal, c) {
+    return new Promise((res, rej) => {
+      const testo = testoChat(turni, json, imgs.length);
+      let m = $('#csChatIA');
+      if (!m) {
+        m = document.createElement('div'); m.id = 'csChatIA'; m.className = 'sheet'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Chat assistita');
+        document.body.appendChild(m);
+      }
+      const ch = CHAT[c.chat];
+      const lungo = testo.length > 9000;
+      m.innerHTML = `<div class="sheet-bar"><div class="wrap"><button type="button" class="back" data-x="annulla"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Annulla</button><span class="tt">Chat assistita</span></div></div>
+        <div class="wrap body">
+          <div class="next"><b>PROSSIMO PASSO:</b> usa il tuo abbonamento senza costi extra, in 4 passi.</div>
+          <div class="card">
+            <h3>1 · Copia la domanda</h3>
+            <p class="mu">${testo.length.toLocaleString('it-IT')} caratteri preparati dall'app.${lungo ? ' <b>Testo lungo:</b> Copilot gratuito potrebbe non accettarlo, usa Claude.ai.' : ''}</p>
+            <button class="btn" type="button" data-x="copia">Copia la domanda</button>
+            <div class="op" id="csChatOp" hidden></div>
+          </div>
+          <div class="card">
+            <h3>2 · Apri la chat e incolla</h3>
+            <p class="mu">Si apre in una nuova scheda: incolla con <b>Ctrl+V</b>${imgs.length ? ', <b>allega il PDF o la foto del referto</b> (graffetta)' : ''} e invia.</p>
+            <div class="row">${Object.entries(CHAT).map(([k, x]) => `<a class="btn ${k === c.chat ? '' : 'sec'}" href="${x.url}" target="_blank" rel="noopener" data-chat="${k}">${esc(x.nome)}</a>`).join('')}</div>
+          </div>
+          <div class="card">
+            <h3>3 · Copia la risposta e incollala qui</h3>
+            <p class="mu">Nella chat usa il pulsante «Copia» sotto la risposta, poi incolla qui sotto.</p>
+            <textarea id="csChatRisp" rows="8" style="width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px"></textarea>
+            <div class="note-box err" id="csChatErr" hidden></div>
+          </div>
+          <div class="row">
+            <button class="btn" type="button" data-x="usa">4 · Usa questa risposta</button>
+            ${motori(c).length > 1 ? `<button class="btn sec" type="button" data-x="salta">Salta: usa il motore successivo (${esc(NOMI[motori(c)[1]])})</button>` : ''}
+          </div>
+        </div>`;
+      m.hidden = false; document.body.style.overflow = 'hidden'; m.scrollTop = 0;
+      const chiudi = () => { m.hidden = true; document.body.style.overflow = ''; chatAperta = null; if (signal) signal.removeEventListener('abort', ab); };
+      const ab = () => { chiudi(); rej({ code: 'cancelled' }); };
+      if (signal) signal.addEventListener('abort', ab);
+      chatAperta = { chiudi };
+      m.onclick = async e => {
+        const b = e.target.closest('[data-x],[data-chat]'); if (!b) return;
+        if (b.dataset.chat) { const n = Object.assign({}, cfgIA(), { chat: b.dataset.chat }); LS.set('cs.ia', n); return; }
+        const x = b.dataset.x;
+        if (x === 'copia') {
+          const o = Op($('#csChatOp')); o.start('Copia negli appunti');
+          try { await navigator.clipboard.writeText(testo); o.ok('domanda copiata: ora apri la chat e incolla'); }
+          catch (er) { o.err('copia non riuscita: seleziona il testo a mano'); const ta = $('#csChatRisp'); ta.value = testo; ta.select(); }
+        } else if (x === 'usa') {
+          const t = $('#csChatRisp').value.trim(); const err = $('#csChatErr');
+          if (!t || t === testo) { err.hidden = false; err.textContent = 'Incolla qui la risposta della chat prima di continuare.'; return; }
+          if (json) { try { leggiJson(t); } catch (er) { err.hidden = false; err.textContent = 'La risposta incollata non contiene il JSON richiesto: copia tutta la risposta (pulsante «Copia» della chat) e riprova.'; return; } }
+          chiudi(); res({ text: t, truncated: false, motore: 'chat ' + CHAT[cfgIA().chat].nome });
+        } else if (x === 'salta') { chiudi(); rej({ code: 'saltato', message: 'chat assistita saltata' }); }
+        else if (x === 'annulla') { chiudi(); rej({ code: 'cancelled' }); }
+      };
+    });
+  }
+  async function chiamaIA(msgs, { json = false, images = [], signal, solo } = {}) {
     const c = cfgIA();
-    if (!iaPronta()) throw { code: 'no_sample' };
+    const lista = solo ? [solo] : motori(c);
+    if (!lista.length) throw { code: 'no_sample' };
     const turni = unisciTurni(msgs);
     if (!turni.length || turni[0].role !== 'user') throw { code: 'empty_completion' };
     const imgs = [];
     for (const b of images || []) imgs.push({ tipo: b.type || 'image/jpeg', dati: await b64(b) });
-    let r;
-    try {
-      if (c.motore === 'gemini') {
-        const lista = await modelliGemini(c);
-        const contents = turni.map((m, i) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: (i === 0 ? imgs.map(x => ({ inline_data: { mime_type: x.tipo, data: x.dati } })) : []).concat([{ text: m.content }]) }));
-        const body = { contents, generationConfig: Object.assign({ maxOutputTokens: 16384 }, json ? { responseMimeType: 'application/json' } : {}) };
-        const attesa = images && images.length ? 120000 : 60000;
-        let ultimo = null, j = null;
-        for (const modello of lista) {
-          let res;
-          try { res = await geminiUna(modello, body, c, signal, attesa); }
-          catch (e) { if (e && e.code === 'ia_timeout') { ultimo = e; continue; } throw e; }
-          if (res.r.ok) { j = res.j; LS.set('cs.gemUsato', modello); break; }
-          const st = res.r.status, msgE = res.j.error && res.j.error.message;
-          if ([404, 429, 500, 503].includes(st) && modello !== lista[lista.length - 1]) { ultimo = erroreIA(st, msgE, 'Gemini'); continue; }
-          throw erroreIA(st, msgE, 'Gemini');
-        }
-        if (!j) throw ultimo || { code: 'ia_http', message: 'Gemini non disponibile' };
-        if (j.promptFeedback && j.promptFeedback.blockReason) throw { code: 'refused' };
-        const cand = (j.candidates || [])[0];
-        if (!cand) throw { code: 'empty_completion' };
-        if (/SAFETY|PROHIBITED|BLOCKLIST|RECITATION/.test(cand.finishReason || '')) throw { code: 'refused' };
-        const text = ((cand.content && cand.content.parts) || []).filter(p => p && p.text && !p.thought).map(p => p.text).join('');
-        if (!text) throw { code: 'empty_completion' };
-        return { text, truncated: cand.finishReason === 'MAX_TOKENS' };
+    const errori = [];
+    for (const mo of lista) {
+      if (signal && signal.aborted) throw { code: 'cancelled' };
+      try {
+        const r = mo === 'chat' ? await viaChat(turni, imgs, json, signal, c) : mo === 'gemini' ? await viaGemini(turni, imgs, json, signal, c) : await viaAnthropic(turni, imgs, json, signal, c);
+        LS.set('cs.iaUsato', r.motore);
+        return r;
+      } catch (e) {
+        if (e && e.code === 'cancelled') throw e;
+        errori.push(`${NOMI[mo]}: ${msgIA(e)}`);
       }
-      const modello = c.modelloAnthropic || 'claude-opus-5-5';
-      const messages = turni.map((m, i) => ({ role: m.role, content: (i === 0 ? imgs.map(x => ({ type: 'image', source: { type: 'base64', media_type: x.tipo, data: x.dati } })) : []).concat([{ type: 'text', text: m.content }]) }));
-      const conFallback = /^claude-(opus-5-5|sonnet-5-5|fable)/.test(modello);
-      const headers = { 'Content-Type': 'application/json', 'x-api-key': c.chiaveAnthropic, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
-      if (conFallback) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
-      const body = Object.assign({ model: modello, max_tokens: 16000, messages }, conFallback ? { fallbacks: 'default' } : {});
-      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw erroreIA(r.status, j.error && j.error.message, 'Anthropic');
-      if (j.stop_reason === 'refusal') throw { code: 'refused' };
-      const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-      if (!text) throw { code: 'empty_completion' };
-      return { text, truncated: j.stop_reason === 'max_tokens' };
-    } catch (e) {
-      if (e && e.name === 'AbortError') throw { code: 'cancelled' };
-      if (e instanceof TypeError) throw { code: 'offline', message: 'servizio IA non raggiungibile: controlla la connessione' };
-      throw e;
     }
+    throw { code: 'ia_tutti', message: 'nessun motore IA ha risposto (' + errori.join(' · ') + ')' };
   }
   function erroreIA(st, m, chi) {
     if (st === 401 || st === 403 || (st === 400 && /api key|API_KEY|invalid.*key/i.test(m || ''))) return { code: 'chiave_ia', message: `${chi}: chiave non valida o senza permessi` };
-    if (st === 429 || st === 529) return { code: 'rate_limited' };
+    if (st === 402 || /credit|billing|balance/i.test(m || '')) return { code: 'credito', message: `${chi}: credito esaurito o fatturazione non attiva` };
+    if (st === 429 || st === 529) return { code: 'rate_limited', message: `${chi}: troppe richieste o limite gratuito raggiunto` };
     if (st === 413 || /too long|too large|exceeds/i.test(m || '')) return { code: 'prompt_too_large' };
-    return { code: 'ia_http', message: `${chi} ${st}${m ? ': ' + m : ''}` };
+    return { code: 'ia_http', message: `${chi} ${st}${m ? ': ' + m.slice(0, 140) : ''}` };
   }
   function leggiJson(t) {
     let s = String(t || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -463,9 +565,9 @@
     statoSetup();
     const b = $('#csBanner');
     if (b) {
-      const manca = !clientId() ? 1 : !connesso() ? 2 : !iaPronta() && cfgIA().motore !== 'nessuno' ? 3 : 0;
+      const manca = !clientId() ? 1 : !connesso() ? 2 : !iaPronta() ? 3 : 0;
       b.hidden = !manca;
-      if (manca) b.innerHTML = `<b>PROSSIMO PASSO:</b> ${manca === 1 ? 'collega l\'app al tuo Google Drive (passo 1 in Altro).' : manca === 2 ? 'accedi a Google per sincronizzare i dati tra PC e telefono.' : 'inserisci la chiave del motore IA per leggere i referti.'} <button type="button" class="btn sec sm" id="csVaiSetup">${manca === 2 ? 'Accedi a Google' : 'Apri impostazioni'}</button>`;
+      if (manca) b.innerHTML = `<b>PROSSIMO PASSO:</b> ${manca === 1 ? 'collega l\'app al tuo Google Drive (passo 1 in Altro).' : manca === 2 ? 'accedi a Google per sincronizzare i dati tra PC e telefono.' : 'attiva almeno un motore IA (Altro › Motore IA).'} <button type="button" class="btn sec sm" id="csVaiSetup">${manca === 2 ? 'Accedi a Google' : 'Apri impostazioni'}</button>`;
     }
   }
   document.addEventListener('click', e => {
@@ -522,20 +624,19 @@
         <div class="row"><button class="btn" type="button" id="csAccedi" ${clientId() ? '' : 'disabled'}>${on ? 'Sincronizza ora' : 'Accedi a Google'}</button>${on ? '<button class="btn ghost" type="button" id="csEsci">Disconnetti</button>' : ''}</div>
       </fieldset>
       <fieldset><legend>2 · Motore IA</legend>
-        <div class="field"><label for="csMotore">Chi legge i referti e risponde alle domande</label>
-          <select id="csMotore"><option value="gemini" ${c.motore === 'gemini' ? 'selected' : ''}>Google Gemini – chiave gratuita</option><option value="anthropic" ${c.motore === 'anthropic' ? 'selected' : ''}>Claude – API Anthropic a consumo</option><option value="nessuno" ${c.motore === 'nessuno' ? 'selected' : ''}>Nessuna IA (compilo a mano)</option></select></div>
-        <div id="csGem" ${c.motore === 'gemini' ? '' : 'hidden'}>
-          <div class="field"><label for="csKeyG">Chiave API Gemini (da aistudio.google.com › Get API key)</label><input id="csKeyG" type="password" value="${esc(c.chiaveGemini)}" autocomplete="off" placeholder="AIza…"></div>
-          <div class="field"><label for="csModG">Modello (vuoto = scelgo io il Flash più recente)</label><input id="csModG" value="${esc(c.modelloGemini)}" placeholder="${esc(LS.get('cs.gemAuto', {}).m || GEM_DEFAULT)}"></div>
-          <div class="note-box warn">Attenzione: con la chiave <b>gratuita</b> Google può usare i testi inviati (anche i referti) per migliorare i suoi modelli e farli leggere a revisori. Per evitarlo attiva la fatturazione sul progetto Gemini oppure usa il motore Anthropic.</div>
-        </div>
-        <div id="csAnt" ${c.motore === 'anthropic' ? '' : 'hidden'}>
-          <div class="field"><label for="csKeyA">Chiave API Anthropic (da console.anthropic.com)</label><input id="csKeyA" type="password" value="${esc(c.chiaveAnthropic)}" autocomplete="off" placeholder="sk-ant-…"></div>
-          <div class="field"><label for="csModA">Modello</label><select id="csModA">${ANT_MODELLI.map(([k, n]) => `<option value="${k}" ${c.modelloAnthropic === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-          <p class="mu" style="margin:0">Si paga a consumo sul tuo account Anthropic: pochi centesimi per referto con Opus, meno con Sonnet o Haiku.</p>
-        </div>
-        <label class="chk"><input type="checkbox" id="csCondividi" ${c.condividi !== false ? 'checked' : ''}> Usa la stessa chiave su tutti i miei dispositivi (viene salvata nel file privato dell'app sul tuo Drive)</label>
-        <div class="row"><button class="btn" type="button" id="csSalvaIA">Salva e prova</button></div>
+        <p class="mu" style="margin:0">L'app prova i motori in quest'ordine, <b>dal gratis al pagamento</b>: se uno non è attivo, non risponde o lo salti, passa al successivo.</p>
+        <label class="chk"><input type="checkbox" id="csUsaX" ${c.usaChat ? 'checked' : ''}> <span><b>1 · Il tuo abbonamento</b> (chat assistita, gratis): l'app prepara la domanda, la incolli nella chat e riporti la risposta. Nessuna chiave da inserire.</span></label>
+        <div class="field"><label for="csChat">Chat da usare</label><select id="csChat">${Object.entries(CHAT).map(([k, x]) => `<option value="${k}" ${c.chat === k ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div>
+        <label class="chk"><input type="checkbox" id="csUsaG" ${c.usaGemini ? 'checked' : ''}> <span><b>2 · Google Gemini</b> (gratis, automatico): serve una chiave di aistudio.google.com.</span></label>
+        <div class="field"><label for="csKeyG">Chiave API Gemini</label><input id="csKeyG" type="password" value="${esc(c.chiaveGemini)}" autocomplete="off" placeholder="incolla qui la chiave"></div>
+        <div class="field"><label for="csModG">Modello Gemini (vuoto = il più recente disponibile, con ripiego automatico)</label><input id="csModG" value="${esc(c.modelloGemini)}" placeholder="${esc((LS.get('cs.gemLista', {}).m || [GEM_DEFAULT])[0])}"></div>
+        <div class="note-box warn">Con la chiave <b>gratuita</b> Google può usare i testi inviati (anche i referti) per migliorare i suoi modelli.</div>
+        <label class="chk"><input type="checkbox" id="csUsaC" ${c.usaClaude ? 'checked' : ''}> <span><b>3 · Claude API</b> (a pagamento, automatico): solo se inserisci una chiave di console.anthropic.com. È separata dall'abbonamento claude.ai: pochi centesimi a referto.</span></label>
+        <div class="field"><label for="csKeyA">Chiave API Anthropic (facoltativa)</label><input id="csKeyA" type="password" value="${esc(c.chiaveAnthropic)}" autocomplete="off" placeholder="vuota = non usata"></div>
+        <div class="field"><label for="csModA">Modello Claude API</label><select id="csModA">${ANT_MODELLI.map(([k, n]) => `<option value="${k}" ${c.modelloAnthropic === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <label class="chk"><input type="checkbox" id="csCondividi" ${c.condividi !== false ? 'checked' : ''}> Usa le stesse impostazioni e chiavi su tutti i miei dispositivi (salvate nel file privato dell'app sul tuo Drive)</label>
+        <p class="mu" style="margin:0" id="csOrdine">Ordine attivo: ${esc(nomeIA())}</p>
+        <div class="row"><button class="btn" type="button" id="csSalvaIA">Salva e prova i motori automatici</button></div>
         <div class="op" id="csOpIA" hidden></div>
       </fieldset>
       <fieldset><legend>3 · Dati dall'artefatto claude.ai (una volta sola)</legend>
@@ -554,7 +655,7 @@
     const on = connesso();
     if (!C.firstElementChild || C.dataset.on !== (on ? '1' : '0') || C.dataset.cid !== clientId()) return renderSetup();
     const c = cfgIA();
-    const passo = !clientId() || !on ? 1 : (!iaPronta() && c.motore !== 'nessuno') ? 2 : 3;
+    const passo = !clientId() || !on ? 1 : !iaPronta() ? 2 : 3;
     const set = (id, t, cl) => { const e = $('#' + id, C); if (e) { e.textContent = t; if (cl !== undefined) e.className = cl; } };
     set('csP1', '1 Google', passo > 1 ? 'done' : 'on'); set('csP2', '2 IA', passo > 2 ? 'done' : passo === 2 ? 'on' : ''); set('csP3', '3 Dati', passo === 3 ? 'on' : '');
     set('csStG', on ? '✓ collegato' : G.stato === 'scaduto' ? 'accesso scaduto (dura un\'ora): riaccedi' : G.stato === 'err' ? 'errore: ' + G.errore : 'non collegato');
@@ -567,26 +668,31 @@
     $('#csSalvaClient', C) && $('#csSalvaClient', C).addEventListener('click', () => { const v = $('#csClient').value.trim(); if (v && !/\.apps\.googleusercontent\.com$/.test(v)) { alert('L\'ID client deve terminare con .apps.googleusercontent.com'); return; } LS.set('cs.clientId', v); renderSetup(); pill(); });
     $('#csAccedi', C).addEventListener('click', () => connesso() ? sincronizza(true).then(renderSetup) : accedi());
     $('#csEsci', C) && $('#csEsci', C).addEventListener('click', esci);
-    $('#csMotore', C).addEventListener('change', e => { $('#csGem').hidden = e.target.value !== 'gemini'; $('#csAnt').hidden = e.target.value !== 'anthropic'; });
     $('#csSalvaIA', C).addEventListener('click', provaIA);
     $('#csInPac', C).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; importaPacchetto(f); });
   }
   async function provaIA() {
     const op = Op($('#csOpIA'));
-    const c = { motore: $('#csMotore').value, chiaveGemini: $('#csKeyG').value.trim(), modelloGemini: $('#csModG').value.trim(), chiaveAnthropic: $('#csKeyA').value.trim(), modelloAnthropic: $('#csModA').value, condividi: $('#csCondividi').checked };
-    op.start('Prova del motore IA');
+    const c = { usaChat: $('#csUsaX').checked, chat: $('#csChat').value, usaGemini: $('#csUsaG').checked, chiaveGemini: $('#csKeyG').value.trim(), modelloGemini: $('#csModG').value.trim(), usaClaude: $('#csUsaC').checked, chiaveAnthropic: $('#csKeyA').value.trim(), modelloAnthropic: $('#csModA').value, condividi: $('#csCondividi').checked };
+    op.start('Prova dei motori IA');
     salvaCfgIA(c);
-    if (c.motore === 'nessuno') { op.ok('IA disattivata: le schede si compilano a mano'); pill(); return; }
-    try {
-      op.set(30, `Invio una domanda di prova a ${nomeIA()}…`);
-      const r = await chiamaIA([{ role: 'user', content: 'Rispondi solo con la parola: pronto' }]);
-      op.ok(`${nomeIA()} risponde («${r.text.trim().slice(0, 30)}»)${c.motore === 'gemini' ? ' · modello ' + (LS.get('cs.gemUsato', '') || await modelloGemini(c)) : ''}`);
-    } catch (e) { op.err(msgIA(e)); }
+    const o = $('#csOrdine'); if (o) o.textContent = 'Ordine attivo: ' + nomeIA();
+    const auto = motori(c).filter(m => m !== 'chat');
+    if (!motori(c).length) { op.err('nessun motore attivo: le schede andranno compilate a mano'); pill(); statoSetup(); return; }
+    const esiti = []; let ok = 0;
+    if (c.usaChat) esiti.push(`chat ${CHAT[c.chat].nome}: pronta`);
+    for (let i = 0; i < auto.length; i++) {
+      op.set(20 + 70 * i / Math.max(1, auto.length), `Provo ${NOMI[auto[i]]}…`);
+      try { const r = await chiamaIA([{ role: 'user', content: 'Rispondi solo con la parola: pronto' }], { solo: auto[i] }); esiti.push(`${r.motore}: OK`); ok++; }
+      catch (e) { esiti.push(`${NOMI[auto[i]]}: ${msgIA(e)}`); }
+    }
+    if (auto.length && !ok && !c.usaChat) op.err(esiti.join(' · '));
+    else op.ok(esiti.join(' · ') || 'impostazioni salvate');
     pill(); statoSetup();
   }
   function msgIA(e) {
     const c = e && e.code;
-    return ({ no_sample: 'manca la chiave API.', chiave_ia: e.message, rate_limited: 'limite di richieste raggiunto (nel piano gratuito Gemini ci sono limiti al minuto e al giorno): riprova più tardi.', refused: 'il motore IA ha rifiutato la richiesta.', empty_completion: 'risposta vuota.', invalid_json: 'risposta non leggibile.', offline: e.message, cancelled: 'interrotto.' })[c] || (e && e.message) || 'errore imprevisto';
+    return ({ no_sample: 'nessun motore IA attivo.', rate_limited: (e && e.message) || 'limite di richieste raggiunto: riprova più tardi.', refused: 'ha rifiutato la richiesta.', empty_completion: 'risposta vuota.', invalid_json: 'risposta non leggibile.', cancelled: 'interrotto.', saltato: 'saltata da te.' })[c] || (e && e.message) || 'errore imprevisto';
   }
 
   /* ================= migrazione dal pacchetto ================= */
