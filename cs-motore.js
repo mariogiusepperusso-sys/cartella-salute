@@ -329,20 +329,36 @@
     for (const m of msgs) { const role = m.role === 'assistant' ? 'assistant' : 'user'; const t = String(m.content || ''); if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n\n' + t; else out.push({ role, content: t }); }
     return out;
   }
-  async function modelloGemini(c) {
-    if (c.modelloGemini) return c.modelloGemini;
-    const cache = LS.get('cs.gemAuto', null);
-    if (cache && cache.t > Date.now() - 7 * 864e5) return cache.m;
+  // elenco dei modelli Flash dal più nuovo al più vecchio: se il primo è sovraccarico si passa al successivo
+  async function modelliGemini(c) {
+    if (c.modelloGemini) return [c.modelloGemini];
+    const cache = LS.get('cs.gemLista', null);
+    if (cache && cache.t > Date.now() - 3 * 864e5 && Array.isArray(cache.m) && cache.m.length) return cache.m;
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': c.chiaveGemini } });
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=300', { headers: { 'x-goog-api-key': c.chiaveGemini } });
       if (r.ok) {
         const j = await r.json();
         const ver = n => { const m = n.match(/^models\/gemini-(\d+(?:\.\d+)?)-flash$/); return m ? Number(m[1]) : -1; };
-        const best = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && ver(m.name) >= 0).sort((a, b) => ver(b.name) - ver(a.name))[0];
-        if (best) { const m = best.name.replace(/^models\//, ''); LS.set('cs.gemAuto', { m, t: Date.now() }); return m; }
+        const lista = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && ver(m.name) >= 3).sort((a, b) => ver(b.name) - ver(a.name)).map(m => m.name.replace(/^models\//, '')).slice(0, 4);
+        if (lista.length) { LS.set('cs.gemLista', { m: lista, t: Date.now() }); return lista; }
       }
     } catch (e) { /* uso il predefinito */ }
-    return GEM_DEFAULT;
+    return [GEM_DEFAULT];
+  }
+  const modelloGemini = async c => (await modelliGemini(c))[0];
+  // una richiesta Gemini con tempo massimo; segnale dell'utente rispettato
+  async function geminiUna(modello, body, c, signal, ms) {
+    const ac = new AbortController(); let scaduto = false;
+    const t = setTimeout(() => { scaduto = true; ac.abort(); }, ms);
+    const su = () => ac.abort(); if (signal) signal.addEventListener('abort', su);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modello)}:generateContent`, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.chiaveGemini }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      return { r, j };
+    } catch (e) {
+      if (scaduto) throw { code: 'ia_timeout', message: `${modello} non ha risposto in ${Math.round(ms / 1000)} s` };
+      throw e;
+    } finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', su); }
   }
   async function chiamaIA(msgs, { json = false, images = [], signal } = {}) {
     const c = cfgIA();
@@ -354,12 +370,21 @@
     let r;
     try {
       if (c.motore === 'gemini') {
-        const modello = await modelloGemini(c);
+        const lista = await modelliGemini(c);
         const contents = turni.map((m, i) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: (i === 0 ? imgs.map(x => ({ inline_data: { mime_type: x.tipo, data: x.dati } })) : []).concat([{ text: m.content }]) }));
         const body = { contents, generationConfig: Object.assign({ maxOutputTokens: 16384 }, json ? { responseMimeType: 'application/json' } : {}) };
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modello)}:generateContent`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.chiaveGemini }, body: JSON.stringify(body) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw erroreIA(r.status, j.error && j.error.message, 'Gemini');
+        const attesa = images && images.length ? 120000 : 60000;
+        let ultimo = null, j = null;
+        for (const modello of lista) {
+          let res;
+          try { res = await geminiUna(modello, body, c, signal, attesa); }
+          catch (e) { if (e && e.code === 'ia_timeout') { ultimo = e; continue; } throw e; }
+          if (res.r.ok) { j = res.j; LS.set('cs.gemUsato', modello); break; }
+          const st = res.r.status, msgE = res.j.error && res.j.error.message;
+          if ([404, 429, 500, 503].includes(st) && modello !== lista[lista.length - 1]) { ultimo = erroreIA(st, msgE, 'Gemini'); continue; }
+          throw erroreIA(st, msgE, 'Gemini');
+        }
+        if (!j) throw ultimo || { code: 'ia_http', message: 'Gemini non disponibile' };
         if (j.promptFeedback && j.promptFeedback.blockReason) throw { code: 'refused' };
         const cand = (j.candidates || [])[0];
         if (!cand) throw { code: 'empty_completion' };
@@ -555,7 +580,7 @@
     try {
       op.set(30, `Invio una domanda di prova a ${nomeIA()}…`);
       const r = await chiamaIA([{ role: 'user', content: 'Rispondi solo con la parola: pronto' }]);
-      op.ok(`${nomeIA()} risponde («${r.text.trim().slice(0, 30)}»)${c.motore === 'gemini' ? ' · modello ' + (await modelloGemini(c)) : ''}`);
+      op.ok(`${nomeIA()} risponde («${r.text.trim().slice(0, 30)}»)${c.motore === 'gemini' ? ' · modello ' + (LS.get('cs.gemUsato', '') || await modelloGemini(c)) : ''}`);
     } catch (e) { op.err(msgIA(e)); }
     pill(); statoSetup();
   }
